@@ -138,9 +138,10 @@ async function load(){
   for(const p of PROXIES){try{const r=await fetch(p(FEED),{cache:'no-store'});if(!r.ok)continue;feed=await r.json();demo=false;return}catch(e){}}
   feed=null;demo=true}
 function pick(){
-  if(!feed)return null;let best=null;
-  for(const k of Object.keys(feed)){if(parseInt(k)!==sel)continue;const t=feed[k];if(t&&t.lat!=null&&!t.arrived){if(!best||(t.poll||'')>(best.poll||''))best=t}}
-  return best}
+  if(!feed)return null;const c=[];
+  for(const k of Object.keys(feed)){if(parseInt(k)!==sel)continue;const t=feed[k];if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false)c.push(t)}
+  c.sort((a,b)=>String(b.instance||'').localeCompare(String(a.instance||''))||(a.pollMin||0)-(b.pollMin||0));
+  return c[0]||null}
 function demoTrain(){const e=(Date.now()-t0)/1000;let f=0.28+e*0.00008;f=Math.min(1,f);const g=sel===1?1-f:f,[la,lo]=pointAt(g);return{lat:la,lng:lo,speed:Math.round(78+22*Math.sin(e/9)),times:[]}}
 function quip(v){return v<5?'Resting at a station ☕ Rehat sekejap':v<45?'Easing along 🚶 Perlahan-lahan':v<85?'Steady cruising 🍁 Santai je':v<110?'Rolling nicely 🚂 Laju sikit!':'Faster than the highway limit 🚀 Wah, laju!'}
 function drawMap(lat,lng,f0){
