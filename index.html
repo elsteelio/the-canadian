@@ -28,6 +28,10 @@ header{display:flex;justify-content:space-between;align-items:center;padding:4px
 .live.on{color:#0B8F5A}.live.on i{background:#16C47F;animation:pulse 1.8s infinite}
 .live.demo{color:#B25B00}.live.demo i{background:#FF9F1C}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,196,127,.55)}80%,100%{box-shadow:0 0 0 9px transparent}}
+.trip{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-radius:22px;background:var(--blue);color:#fff;box-shadow:0 12px 22px -12px rgba(59,91,255,.9)}
+.trip small{display:block;font:700 10px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;opacity:.8}
+.trip b{font:800 20px/1.1 var(--display);letter-spacing:-.03em}
+.trip span{font:700 12px var(--ui);padding:7px 11px;border-radius:99px;background:rgba(255,255,255,.2)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:22px;background:#fff}
 .seg button{border:0;border-radius:18px;background:transparent;padding:11px 12px;min-height:56px;text-align:left;font:700 16px/1.15 var(--display);letter-spacing:-.02em;color:var(--mut);cursor:pointer;transition:all .3s}
 .seg button small{display:block;font:700 10px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;opacity:.75}
@@ -109,7 +113,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 <div class="wrap">
   <header><div class="mark">The <em>Canadian</em></div><div class="live" id="live"><i></i><span id="badge">Connecting</span></div></header>
 
-  <div class="seg"><button id="t2"><small>Train 2</small>To Toronto</button><button id="t1"><small>Train 1</small>To Vancouver</button></div>
+  <div class="trip"><div><small>Train 2 · Dec 11</small><b>Vancouver → Toronto</b></div><span>4,466 km</span></div>
 
   <section class="card">
     <div class="scene">
@@ -323,8 +327,7 @@ function mapUpdate(lat,lng,label,live){
   if(live){const l=trail[trail.length-1];if(!l||Math.abs(l[0]-lat)+Math.abs(l[1]-lng)>0.0008){trail.push(ll);trailLine.setLatLngs(trail)}}
   if(first)map.setView(ll,7);else if(follow)map.panTo(ll,{animate:true})}
 async function tick(){await load();render()}
-function setTab(n){sel=n;trail=[];follow=true;lastLL=null;if(map){trailLine.setLatLngs([]);chips()}$('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2);hist=[];render()}
-$('t1').onclick=()=>setTab(1);$('t2').onclick=()=>setTab(2);
+function setTab(n){sel=n;trail=[];follow=true;lastLL=null;if(map){trailLine.setLatLngs([]);chips()}hist=[];render()}
 setTab(2);tick();setInterval(tick,20000);setInterval(()=>{if(demo)render()},3000);
 </script>
 </body>
