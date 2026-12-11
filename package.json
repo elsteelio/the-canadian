@@ -1,0 +1,9 @@
+{
+  "name": "the-canadian",
+  "version": "1.0.0",
+  "description": "Live tracker for VIA Rail's The Canadian",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "build": "echo static site, nothing to build" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
