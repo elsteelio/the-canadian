@@ -306,7 +306,7 @@ function initMap(){
   if(map||!window.L)return;
   const mob=L.Browser.mobile;
   map=L.map('map',{zoomControl:false,dragging:!mob,scrollWheelZoom:false,tap:false,minZoom:3,maxZoom:12}).setView([51,-106],4);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
   L.control.zoom({position:'bottomright'}).addTo(map);
   routeLine=L.polyline(R.map(r=>[r[1],r[2]]),{color:'#3B5BFF',weight:3,opacity:.55,dashArray:'1 8',lineCap:'round'}).addTo(map);
   R.filter(r=>SHOW.includes(r[0])).forEach(r=>L.circleMarker([r[1],r[2]],{radius:5,color:'#3B5BFF',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip(r[0],{permanent:true,direction:'top',offset:[0,-5],className:'stl'+(['Vancouver','Winnipeg','Toronto'].includes(r[0])?' key':'')}).addTo(map));
