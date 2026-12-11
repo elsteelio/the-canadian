@@ -113,7 +113,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 <div class="wrap">
   <header><div class="mark">The <em>Canadian</em></div><div class="live" id="live"><i></i><span id="badge">Connecting</span></div></header>
 
-  <div class="trip"><div><small>Train 2 · Dec 11</small><b>Vancouver → Toronto</b></div><span>4,466 km</span></div>
+  <div class="seg"><button id="b2" class="on"><small>Train 2 · Dec 11</small>To Toronto</button><button id="b3"><small>Dec 18 · 11:30 AM</small>To Québec City</button></div>
 
   <section class="card">
     <div class="scene">
@@ -158,7 +158,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
   </section>
 
   <section class="card tl">
-    <div class="eyebrow">The journey · 4,466 km</div>
+    <div class="eyebrow" id="jk">The journey</div>
     <h2 id="jt">Vancouver to Toronto</h2>
     <div id="stops"></div>
   </section>
@@ -182,10 +182,9 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 <script>
 const FEED='https://tsimobile.viarail.ca/data/allData.json';
 const PROXIES=[u=>'api/data',u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
-const R=[['Vancouver',49.273,-123.098],['Kamloops',50.70,-120.36],['Jasper',52.88,-118.08],['Edmonton',53.57,-113.45],['Saskatoon',52.12,-106.65],['Melville',50.93,-102.80],['Winnipeg',49.89,-97.14],['Sioux Lookout',50.10,-91.92],['Armstrong',50.30,-89.03],['Hornepayne',49.21,-84.78],['Capreol',46.71,-80.93],['Toronto',43.645,-79.38]];
-const SHOW=['Vancouver','Kamloops','Jasper','Edmonton','Saskatoon','Winnipeg','Sioux Lookout','Hornepayne','Capreol','Toronto'];
-const TOTAL=4466;
-const SCEN=[
+const R_VAN=[['Vancouver',49.273,-123.098],['Kamloops',50.70,-120.36],['Jasper',52.88,-118.08],['Edmonton',53.57,-113.45],['Saskatoon',52.12,-106.65],['Melville',50.93,-102.80],['Winnipeg',49.89,-97.14],['Sioux Lookout',50.10,-91.92],['Armstrong',50.30,-89.03],['Hornepayne',49.21,-84.78],['Capreol',46.71,-80.93],['Toronto',43.645,-79.38]];
+const SHOW_VAN=['Vancouver','Kamloops','Jasper','Edmonton','Saskatoon','Winnipeg','Sioux Lookout','Hornepayne','Capreol','Toronto'];
+const SCEN_VAN=[
  [0.00,'Coast Mountains','Rainforest valleys and snow-capped peaks, green even in winter.'],
  [0.13,'Thompson Plateau','Dry, open ranchland and frozen lakes, with long views in every direction.'],
  [0.22,'The Canadian Rockies','The tallest peaks of the trip. Watch for elk and bighorn sheep near the tracks.'],
@@ -193,12 +192,26 @@ const SCEN=[
  [0.64,'Manitoba','Forest starts to take over from farmland, with the first of thousands of lakes. Winnipeg is the big city here.'],
  [0.72,'The Canadian Shield','Spruce, granite and lakes for hundreds of kilometres with almost no towns. On clear nights the northern lights are possible.'],
  [0.95,'Southern Ontario','Farms and suburbs, then the CN Tower appears on the skyline.']];
+const R_QC=[['Toronto',43.645,-79.381],['Oshawa',43.88,-78.86],['Belleville',44.17,-77.39],['Kingston',44.24,-76.51],['Brockville',44.59,-75.68],['Cornwall',45.02,-74.73],['Montréal',45.50,-73.57],['Drummondville',45.88,-72.48],['Québec City',46.82,-71.21]];
+const SHOW_QC=['Toronto','Kingston','Brockville','Montréal','Drummondville','Québec City'];
+const SCEN_QC=[
+ [0.00,'Lake Ontario shore','Toronto and its lakeside suburbs, with the lake glinting off to the south.'],
+ [0.08,'Eastern Ontario farmland','Rolling fields, small towns and long straight stretches of track beside the highway.'],
+ [0.33,'Kingston and the Thousand Islands','Limestone buildings, then glimpses of the St. Lawrence River and its islands.'],
+ [0.50,'The St. Lawrence Valley','Wide river views, old stone farmhouses and church spires in every village.'],
+ [0.68,'Montréal','Big-city skyline and the mountain behind it. Most passengers change trains here.'],
+ [0.75,'Quebec countryside','Flat farmland and villages with tall steeples on the way to the old capital.'],
+ [0.95,'Québec City','The Château Frontenac comes into view above the river.']];
+const TRIPS={
+ 2:{id:2,label:'To Toronto',sub:'Train 2 · Dec 11',short:'Train 2',from:'Vancouver',to:'Toronto',total:4466,R:R_VAN,show:SHOW_VAN,scen:SCEN_VAN,match:(k,t)=>parseInt(k)===2},
+ 3:{id:3,label:'To Québec City',sub:'Dec 18 · 11:30 AM',short:'Toronto → Québec',from:'Toronto',to:'Québec City',total:792,R:R_QC,show:SHOW_QC,scen:SCEN_QC,trains:[],
+  match:(k,t)=>{if(TRIPS[3].trains.length)return TRIPS[3].trains.includes(parseInt(k));const f=String(t.from||'').toUpperCase(),d=t.times&&t.times[0],s=String(d?(d.scheduled||d.estimated||''):'');return f.includes('TORONTO')&&/(^|\D)11:30/.test(s)&&(!t.instance||String(t.instance).startsWith('2026-12-18'))}}};
+let R,SHOW,TOTAL,SCEN,T,cum,poly;
+function applyTrip(id){T=TRIPS[id];R=T.R;SHOW=T.show;TOTAL=T.total;SCEN=T.scen;cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));poly=cum[cum.length-1]}
 const SKY={dawn:['#FFB48A','#FFE7C2','#C9A2E8','#9A86E0','#F4ECFF','#FFD27A',0],day:['#69B7FF','#DDF2FF','#9FB4F0','#6F88E4','#F7FAFF','#FFE98A',0],gold:['#FF8F5E','#FFD6A0','#B78AD8','#7E6BD0','#FFF3E6','#FFF3B0',0],night:['#0D1240','#3A3FA0','#3B3F9A','#2A2E7C','#DDE3FF','#F4F6FF',1]};
 const $=id=>document.getElementById(id);
 let sel=2,feed=null,demo=false,hist=[],t0=Date.now(),sceneKey='';
 function hav(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
-const cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));
-const poly=cum[cum.length-1];
 const frac=n=>cum[R.findIndex(r=>r[0]===n)]/poly;
 function project(lat,lng){let best=1e9,f=0;for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];for(let s=0;s<=20;s++){const t=s/20,la=a[1]+(b[1]-a[1])*t,lo=a[2]+(b[2]-a[2])*t,d=hav(lat,lng,la,lo);if(d<best){best=d;f=(cum[i-1]+(cum[i]-cum[i-1])*t)/poly}}}return f}
 function pointAt(f){const d=f*poly;for(let i=1;i<R.length;i++)if(d<=cum[i]){const t=(d-cum[i-1])/(cum[i]-cum[i-1]);return[R[i-1][1]+(R[i][1]-R[i-1][1])*t,R[i-1][2]+(R[i][2]-R[i-1][2])*t]}return[R[11][1],R[11][2]]}
@@ -211,11 +224,11 @@ async function load(){
   feed=null;demo=true}
 function pick(){
   if(!feed)return null;const c=[];
-  for(const k of Object.keys(feed)){if(parseInt(k)!==sel)continue;const t=feed[k];if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false)c.push(t)}
+  for(const k of Object.keys(feed)){const t=feed[k];if(!t||!T.match(k,t))continue;if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false)c.push(t)}
   c.sort((a,b)=>String(b.instance||'').localeCompare(String(a.instance||''))||(a.pollMin||0)-(b.pollMin||0));
   return c[0]||null}
-function pending(){if(!feed)return null;for(const k of Object.keys(feed))if(parseInt(k)===sel&&!feed[k].arrived)return feed[k];return null}
-function demoTrain(){const e=(Date.now()-t0)/1000;let f=Math.min(1,0.28+e*0.00008);const g=sel===1?1-f:f,[la,lo]=pointAt(g);return{lat:la,lng:lo,speed:Math.round(78+22*Math.sin(e/9)),times:[]}}
+function pending(){if(!feed)return null;for(const k of Object.keys(feed))if(feed[k]&&T.match(k,feed[k])&&!feed[k].arrived)return feed[k];return null}
+function demoTrain(){const e=(Date.now()-t0)/1000;let f=Math.min(1,0.28+e*0.00008);const [la,lo]=pointAt(f);return{lat:la,lng:lo,speed:Math.round(78+22*Math.sin(e/9)),times:[]}}
 function quip(v,wait){return wait?'Waiting to depart':v<5?'Stopped at a station':v<45?'Easing through town':v<85?'Cruising steadily':v<110?'Rolling at pace':'Faster than a highway'}
 function timeOf(t,name){if(!t||!t.times)return null;const k=name.toLowerCase().split(' ')[0];return t.times.find(x=>x.station&&x.station.toLowerCase().includes(k))||null}
 function hhmm(s){if(!s)return '';s=String(s);const m=s.match(/T(\d\d:\d\d)/);return m?m[1]:s}
@@ -227,7 +240,7 @@ function scene(lng,v){lastScene=[lng,v];const h=hourIn(zone(lng==null?-123:lng))
   document.querySelectorAll('#snow span').forEach((s,i)=>{s.style.animationDuration=(Math.max(1.6,6-v/30)+(i%5))+'s'})}
 function gauge(v){const g=$('gauge');if(!g.children.length)g.innerHTML='<i></i>'.repeat(14);[...g.children].forEach((e,i)=>{e.className=v>=i*10+4?(i>=11?'h':'a'):''})}
 function stopsList(p,t){
-  const order=(sel===2?SHOW:[...SHOW].reverse()),fr=order.map(n=>sel===2?frac(n):1-frac(n));
+  const order=SHOW,fr=order.map(n=>frac(n));
   let nextIdx=fr.findIndex(f=>f>p+0.002);if(nextIdx<0)nextIdx=order.length-1;
   $('stops').innerHTML=order.map((n,i)=>{
     const last=i===order.length-1,past=fr[i]<=p+0.002,isNext=i===nextIdx&&!past;
@@ -242,17 +255,17 @@ function spark(){const w=300,h=64,n=hist.length;if(n<2){$('spark').innerHTML='<t
 function regionAt(f){let c=SCEN[0];for(const s of SCEN)if(f>=s[0])c=s;return c}
 function scenery(f){const c=regionAt(f);$('scen').innerHTML=`<div class="eyebrow">Now passing</div><h2>${c[1]}</h2><p>${c[2]}</p>`}
 function render(){
-  const t=demo?demoTrain():pick(),dest=sel===2?'Toronto':'Vancouver',orig=sel===2?'Vancouver':'Toronto';
+  const t=demo?demoTrain():pick(),dest=T.to,orig=T.from;$('jk').textContent='The journey · '+TOTAL.toLocaleString()+' km';
   $('jt').textContent=orig+' to '+dest;
   $('live').className='live '+(demo?'demo':(t?'on':''));$('badge').textContent=demo?'Demo':(t?'Live':'Not running');
   if(!t){const nd=pending(),d=nd&&nd.times&&nd.times[0];
     $('tag').textContent=d?'Departs '+hhmm(d.scheduled||d.estimated):'Not yet departed';
-    $('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(sel===2?-123:-79.4,0);stopsList(0,nd);
+    $('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);stopsList(0,nd);
     $('dist').textContent='0 km';$('my').textContent=TOTAL.toLocaleString()+' km';$('togo').textContent='until '+dest;$('next').textContent=orig;$('eta').textContent=d?d.station+', local time':'';$('delay').textContent='—';$('age').textContent='';
-    const z=sel===2?'America/Vancouver':'America/Toronto';$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
-    mapUpdate(sel===2?49.273:43.645,sel===2?-123.098:-79.38,'Waiting to depart',false);updateWx(sel===2?49.27:43.65,sel===2?-123.1:-79.38,SCEN[sel===2?0:6]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
-  const f0=project(t.lat,t.lng),p=sel===1?1-f0:f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
-  $('tag').textContent=(demo?'Demo · ':'')+'Train '+sel;
+    const z=zone(R[0][2]);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
+    mapUpdate(R[0][1],R[0][2],'Waiting to depart',false);updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
+  const f0=project(t.lat,t.lng),p=f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
+  $('tag').textContent=(demo?'Demo · ':'')+T.short;
   $('spd').textContent=v;$('quip').textContent=quip(v);gauge(v);scene(t.lng,v);
   const st=stopsList(p,t);
   $('dist').textContent=km.toLocaleString()+' km';$('my').textContent=Math.max(0,TOTAL-km).toLocaleString()+' km';$('togo').textContent='until '+dest;
@@ -261,7 +274,7 @@ function render(){
   const dm=tm&&tm.diffMin!=null?tm.diffMin:null;$('delay').textContent=demo?'Demo data':dm==null?'Tracking':dm===0?'On time':Math.abs(dm)+' min '+(dm>0?'late':'early');
   $('age').textContent=t.pollMin!=null?'Updated '+t.pollMin+' min ago':'';
   const z=zone(t.lng);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
-  scenery(f0);mapUpdate(t.lat,t.lng,'Train '+sel+' · '+v+' km/h',!demo);updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
+  scenery(f0);mapUpdate(t.lat,t.lng,T.short+' · '+v+' km/h',!demo);updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
   $('foot').textContent=(demo?'Demo mode: simulated train because the live feed could not be reached. ':'')+'Data from the VIA Rail train status feed (unofficial), Open-Meteo weather and OpenStreetMap. The dashed route is approximate. Speeds and times are approximate.'}
 
 const WXN={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Heavy showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'};
@@ -306,14 +319,18 @@ function paintWx(){
 
 let map=null,trainMk=null,trailLine=null,routeLine=null,trail=[],follow=true,lastLL=null;
 function chips(){$('bFollow').classList.toggle('on',follow);$('bFollow').textContent=follow?'Following train':'Re-centre on train'}
+let routeGroup=null;
+function drawRoute(){if(!map)return;if(routeGroup)routeGroup.remove();routeGroup=L.layerGroup().addTo(map);
+  routeLine=L.polyline(R.map(r=>[r[1],r[2]]),{color:'#3B5BFF',weight:3,opacity:.55,dashArray:'1 8',lineCap:'round'}).addTo(routeGroup);
+  const mid=Math.floor(R.length/2);
+  R.forEach((r,i)=>{if(!SHOW.includes(r[0]))return;L.circleMarker([r[1],r[2]],{radius:5,color:'#3B5BFF',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip(r[0],{permanent:true,direction:'top',offset:[0,-5],className:'stl'+(i===0||i===R.length-1||i===mid?' key':'')}).addTo(routeGroup)})}
 function initMap(){
   if(map||!window.L)return;
   const mob=L.Browser.mobile;
   map=L.map('map',{zoomControl:false,dragging:!mob,scrollWheelZoom:false,tap:false,minZoom:3,maxZoom:12}).setView([51,-106],4);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
   L.control.zoom({position:'bottomright'}).addTo(map);
-  routeLine=L.polyline(R.map(r=>[r[1],r[2]]),{color:'#3B5BFF',weight:3,opacity:.55,dashArray:'1 8',lineCap:'round'}).addTo(map);
-  R.filter(r=>SHOW.includes(r[0])).forEach(r=>L.circleMarker([r[1],r[2]],{radius:5,color:'#3B5BFF',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip(r[0],{permanent:true,direction:'top',offset:[0,-5],className:'stl'+(['Vancouver','Winnipeg','Toronto'].includes(r[0])?' key':'')}).addTo(map));
+  drawRoute();
   trailLine=L.polyline([],{color:'#FF6A4D',weight:4,opacity:.95,lineCap:'round'}).addTo(map);
   trainMk=L.marker([R[0][1],R[0][2]],{icon:L.divIcon({className:'tmk',html:'<div class="pulse"></div><div class="dotm"></div><div class="lab">Train</div>',iconSize:[40,40],iconAnchor:[20,20]}),zIndexOffset:1000}).addTo(map);
   map.on('dragstart',()=>{follow=false;chips()});const lz=()=>$('map').classList.toggle('low',map.getZoom()<6);map.on('zoomend',lz);lz();
@@ -327,7 +344,8 @@ function mapUpdate(lat,lng,label,live){
   if(live){const l=trail[trail.length-1];if(!l||Math.abs(l[0]-lat)+Math.abs(l[1]-lng)>0.0008){trail.push(ll);trailLine.setLatLngs(trail)}}
   if(first)map.setView(ll,7);else if(follow)map.panTo(ll,{animate:true})}
 async function tick(){await load();render()}
-function setTab(n){sel=n;trail=[];follow=true;lastLL=null;if(map){trailLine.setLatLngs([]);chips()}hist=[];render()}
+function setTab(n){sel=n;applyTrip(n);$('b2').classList.toggle('on',n===2);$('b3').classList.toggle('on',n===3);if(map)drawRoute();trail=[];follow=true;lastLL=null;if(map){trailLine.setLatLngs([]);chips()}hist=[];render()}
+$('b2').onclick=()=>setTab(2);$('b3').onclick=()=>setTab(3);
 setTab(2);tick();setInterval(tick,20000);setInterval(()=>{if(demo)render()},3000);
 </script>
 </body>
