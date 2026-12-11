@@ -3,120 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ECEFFF">
 <title>The Canadian — Live</title>
-<meta name="claude:search" content="An editorial-style live tracker for VIA Rail's The Canadian between Vancouver and Toronto. A large serif speed readout, a fine-line route map with a glowing position marker, province progress, distance in Malaysia-lengths, next stop, delay and two clocks. Shows a labelled demo if live data is unreachable.">
+<meta name="claude:search" content="A bright, playful live tracker for VIA Rail's The Canadian between Vancouver and Toronto. An animated scene with the train, snow and a sky that follows the local time of day, a segmented speed gauge, a vertical journey timeline with every major stop, distance in Malaysia-lengths and two clocks. Shows a labelled demo if live data is unreachable.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FBF7EF;--ink:#14122B;--mut:#6B6885;--line:rgba(20,18,43,.12);--soft:#fff;--acc:#FF5A36;--ok:#0E9F66;--blue:#2F4BFF;--lime:#C6FF3D;--serif:"Bricolage Grotesque","Inter",system-ui,sans-serif;--sans:"Inter",system-ui,-apple-system,sans-serif;--mono:"Inter",system-ui,sans-serif}
+:root{--bg:#ECEFFF;--card:#fff;--ink:#101433;--mut:#666C93;--line:#E3E7FB;--blue:#3B5BFF;--coral:#FF6A4D;--sun:#FFD84D;--mint:#B9F0D2;--lilac:#DCD3FF;--peach:#FFD9CC;--display:"Bricolage Grotesque","Inter",system-ui,sans-serif;--ui:"Inter",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;padding:max(20px,env(safe-area-inset-top)) 22px max(40px,env(safe-area-inset-bottom));background:var(--bg)}
+body{margin:0;color:var(--ink);font:400 15px/1.5 var(--ui);-webkit-font-smoothing:antialiased;padding:max(18px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom));background:var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.wrap{max-width:560px;margin:0 auto}
-.lbl{font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
-.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:18px}
-.mark{font:800 20px/1 var(--serif);letter-spacing:-.03em}.mark em{color:var(--acc);font-style:normal}
-.status{display:flex;align-items:center;gap:8px;font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;padding:8px 12px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--mut)}
-.status.live{color:var(--ok)}.status.live .dot{background:var(--ok);animation:pulse 2s infinite}
-.status.demo{color:var(--acc)}.status.demo .dot{background:var(--acc)}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(123,216,164,.5)}80%,100%{box-shadow:0 0 0 8px transparent}}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:20px;background:var(--soft);border:1px solid var(--line)}
-.seg button{background:none;border:0;border-radius:16px;min-height:52px;padding:10px 14px;color:var(--mut);font:600 14px var(--sans);text-align:left;cursor:pointer;transition:all .3s}
-.seg button span{display:block;font:600 10px var(--sans);letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px;opacity:.7}
-.seg button.on{color:#fff;background:linear-gradient(135deg,#ff5a36,#ff8a3d);box-shadow:0 10px 24px -10px rgba(255,90,54,.8)}
-.hero{margin-top:14px;padding:30px 24px 26px;border-radius:32px;background:linear-gradient(160deg,rgba(255,90,54,.16),var(--soft) 55%);border:1px solid var(--line)}
-.speed{display:flex;align-items:baseline;gap:12px;margin-top:14px}
-.num{font:800 clamp(104px,34vw,150px)/.85 var(--serif);letter-spacing:-.06em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,var(--ink) 40%,var(--acc) 160%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.unit{font:700 14px var(--sans);letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
-.quip{display:inline-block;font:600 14px/1.3 var(--sans);color:var(--ink);margin-top:20px;padding:9px 14px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
-.gauge{margin-top:26px;height:8px;border-radius:8px;background:var(--line);position:relative;overflow:hidden}
-.gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#ffb23d,var(--acc));width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
-.ticks{display:flex;justify-content:space-between;margin-top:10px}
-.sec{margin-top:12px;padding:22px 22px 24px;border-radius:28px;background:var(--soft);border:1px solid var(--line)}
-#map{width:100%;display:block;margin:18px 0 6px;overflow:visible}
-#map text{fill:var(--mut);font:600 9px var(--sans);letter-spacing:.04em}
-.rail{height:6px;border-radius:6px;background:var(--line);position:relative;margin:26px 0 10px}
-.rail i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ink);width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
-.rail b{position:absolute;top:-5px;width:16px;height:16px;border-radius:50%;background:var(--acc);transform:translateX(-50%);box-shadow:0 0 0 4px rgba(255,90,54,.25);transition:left 1.2s cubic-bezier(.2,.8,.2,1)}
-.provs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:20px}
-.prov{font:700 12px var(--sans);letter-spacing:.06em;color:var(--mut);text-align:center;padding:9px 0;border-radius:12px;border:1px solid var(--line);transition:.5s}
-.prov.on{color:var(--ink);background:var(--soft)}.prov.here{color:#fff;background:var(--acc);border-color:var(--acc)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.stat{padding:18px;border-radius:24px;background:var(--soft);border:1px solid var(--line)}
-
-.val{font:700 30px/1.1 var(--serif);letter-spacing:-.03em;margin-top:10px;font-variant-numeric:tabular-nums}
-.val.sm{font-size:21px;line-height:1.2;letter-spacing:-.02em}
-.sub{font:400 12px/1.4 var(--sans);color:var(--mut);margin-top:6px}
-.scen{margin-top:12px;padding:24px 22px;border-radius:28px;background:linear-gradient(160deg,var(--soft),rgba(255,90,54,.12));border:1px solid var(--line)}
-.scen h3{font:800 28px/1.1 var(--serif);letter-spacing:-.03em;margin:12px 0 12px}
-.scen p{margin:0;color:var(--mut);font-size:15px;max-width:44ch}
-#spark{width:100%;display:block;margin-top:16px}
-footer{padding:24px 6px 0;font:400 11px/1.6 var(--sans);color:var(--mut)}
-</style>
-<style>
-.status{background:#fff;color:var(--ink)}.status.live{color:var(--ok)}
-.seg{background:#fff}
-.seg button.on{background:var(--ink);color:var(--lime);box-shadow:0 10px 22px -12px rgba(20,18,43,.7)}
-.hero{position:relative;overflow:hidden;background:var(--blue);border:0;color:#fff}
-.hero>*{position:relative;z-index:1}
-.hero::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-90px;top:-70px;background:var(--lime);opacity:.95}
-.hero::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;left:-40px;bottom:-30px;background:var(--acc)}
-.hero .lbl{color:rgba(255,255,255,.8)}
-.hero .lbl:first-child{color:var(--ink)}
-.num{background:none;-webkit-text-fill-color:#fff;color:#fff}
-.hero .unit{color:var(--ink);font-weight:800}
-.hero .speed{position:relative}
-.hero .quip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff}
-.hero .gauge{background:rgba(255,255,255,.25)}
-.hero .gauge i{background:var(--lime)}
-.sec{background:#fff}
-.stat{border:0;color:var(--ink)}
-.stat .lbl{color:rgba(20,18,43,.62)}.stat .sub{color:rgba(20,18,43,.66)}
-.stat:nth-child(1){background:#E3DAFF}.stat:nth-child(2){background:#C9F3DF}.stat:nth-child(3){background:#FFEFA0}
-.stat:nth-child(4){background:#FFD6C4}.stat:nth-child(5){background:#CDE5FF}.stat:nth-child(6){background:#FFD1E5}
-.scen{background:var(--acc);border:0;color:#fff}.scen h3,.scen p{color:#fff}.scen p{opacity:.92}.scen .lbl{color:rgba(255,255,255,.8)}
-.prov.on{background:#EDE8FF;color:var(--ink);border-color:transparent}
-.prov.here{background:var(--ink);color:var(--lime);border-color:var(--ink)}
-.rail b{box-shadow:0 0 0 5px rgba(255,90,54,.25)}
-#map text{fill:#6B6885}
+.wrap{max-width:520px;margin:0 auto;display:grid;gap:14px}
+.eyebrow{font:700 11px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+header{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0}
+.mark{font:800 24px/1 var(--display);letter-spacing:-.04em}.mark em{font-style:normal;color:var(--blue)}
+.live{display:flex;align-items:center;gap:8px;font:700 11px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;padding:9px 13px;border-radius:99px;background:#fff;color:var(--mut)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.live.on{color:#0B8F5A}.live.on i{background:#16C47F;animation:pulse 1.8s infinite}
+.live.demo{color:#B25B00}.live.demo i{background:#FF9F1C}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,196,127,.55)}80%,100%{box-shadow:0 0 0 9px transparent}}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:22px;background:#fff}
+.seg button{border:0;border-radius:18px;background:transparent;padding:11px 12px;min-height:56px;text-align:left;font:700 16px/1.15 var(--display);letter-spacing:-.02em;color:var(--mut);cursor:pointer;transition:all .3s}
+.seg button small{display:block;font:700 10px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;opacity:.75}
+.seg button.on{background:var(--blue);color:#fff;box-shadow:0 12px 22px -12px rgba(59,91,255,.9)}
+.card{background:var(--card);border-radius:32px;overflow:hidden}
+.scene{position:relative;height:210px;overflow:hidden}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.snow{position:absolute;inset:0;pointer-events:none;--drift:-20px}
+.snow span{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.9;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--drift),240px)}}
+#trainG{animation:bob 1.1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-.8px)}}
+.tag{position:absolute;left:14px;top:14px;font:700 11px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;padding:8px 11px;border-radius:99px;background:rgba(255,255,255,.88);color:var(--ink)}
+.read{padding:20px 22px 24px}
+.speedrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.speed{display:flex;align-items:baseline;gap:8px}
+.num{font:800 clamp(84px,27vw,112px)/.82 var(--display);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.unit{font:700 14px var(--ui);color:var(--mut);letter-spacing:.06em}
+.quip{font:600 13px/1.3 var(--ui);padding:9px 12px;border-radius:14px;background:var(--bg);color:var(--ink);max-width:48%;text-align:center}
+.seggauge{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:22px}
+.seggauge i{height:14px;border-radius:5px;background:var(--line);transition:background .5s}
+.seggauge i.a{background:var(--blue)}.seggauge i.h{background:var(--coral)}
+.gl{position:relative;height:14px;margin-top:10px;font:600 11px/1 var(--ui);color:var(--mut);white-space:nowrap}
+.gl span{position:absolute;top:0}.gl .a0{left:0}.gl .a1{left:calc(11/14*100%);transform:translateX(-50%)}.gl .a2{right:0}
+.tl{padding:22px 22px 14px}
+.tl h2,.sc h2{margin:6px 0 18px;font:800 26px/1.05 var(--display);letter-spacing:-.04em}
+.stop{position:relative;padding-left:38px;height:58px}
+.stop:last-child{height:auto;padding-bottom:6px}
+.stop .d{position:absolute;left:4px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #CBD2F7;z-index:2}
+.stop.past .d{background:var(--blue);border-color:var(--blue)}
+.stop.next .d{border-color:var(--coral)}
+.stop .c{position:absolute;left:10px;top:18px;bottom:-2px;width:4px;border-radius:4px;background:var(--line)}
+.stop .c i{position:absolute;left:0;right:0;top:0;border-radius:4px;background:var(--blue)}
+.stop .c b{position:absolute;left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--coral);border:4px solid #fff;box-shadow:0 6px 14px -4px rgba(255,106,77,.8);z-index:3}
+.stop .n{font:700 17px/1.2 var(--display);letter-spacing:-.02em}
+.stop .m{font:500 12px var(--ui);color:var(--mut);margin-top:2px}
+.stop.next .n{color:var(--coral)}
+.stop .t{position:absolute;right:0;top:0;font:700 13px var(--ui);color:var(--ink);background:var(--bg);padding:4px 9px;border-radius:99px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{border-radius:28px;padding:18px 18px 20px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between}
+.tile .v{font:800 30px/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .v.s{font-size:23px;line-height:1.1;letter-spacing:-.03em}
+.tile p{margin:6px 0 0;font:500 12px/1.35 var(--ui);opacity:.75}
+.t1{background:var(--blue);color:#fff}.t2{background:var(--sun)}.t3{background:var(--mint)}.t4{background:var(--lilac)}.t5{background:var(--peach)}.t6{background:var(--coral);color:#fff}
+.t1 .eyebrow,.t6 .eyebrow{color:rgba(255,255,255,.8)}.t2 .eyebrow,.t3 .eyebrow,.t4 .eyebrow,.t5 .eyebrow{color:rgba(16,20,51,.6)}
+.sc{padding:22px}
+.sc p{margin:0;color:var(--mut);font-size:15px;line-height:1.55}
+.sc h2{margin:14px 0 10px}
+#spark{width:100%;display:block;margin-top:14px}
+footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 </style>
 <div class="wrap">
-  <div class="top"><div class="mark">The <em>Canadian</em></div><div class="status" id="status"><span class="dot"></span><span id="badge">Connecting</span></div></div>
-  <div class="seg"><button id="t2"><span>Westbound origin</span>Vancouver → Toronto</button><button id="t1"><span>Eastbound origin</span>Toronto → Vancouver</button></div>
+  <header><div class="mark">The <em>Canadian</em></div><div class="live" id="live"><i></i><span id="badge">Connecting</span></div></header>
 
-  <section class="hero">
-    <div class="lbl">Current speed</div>
-    <div class="speed"><div class="num" id="spd">0</div><div class="unit">km/h</div></div>
-    <div class="quip" id="quip">Waiting for the train</div>
-    <div class="gauge"><i id="mt"></i></div>
-    <div class="ticks lbl"><span>0</span><span>110 Highway</span><span>140 ETS</span></div>
+  <div class="seg"><button id="t2"><small>Train 2</small>To Toronto</button><button id="t1"><small>Train 1</small>To Vancouver</button></div>
+
+  <section class="card">
+    <div class="scene">
+      <svg id="scene" viewBox="0 0 400 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop id="s1" offset="0" stop-color="#69B7FF"/><stop id="s2" offset="1" stop-color="#DDF2FF"/></linearGradient></defs>
+        <rect width="400" height="210" fill="url(#sky)"/>
+        <g id="stars" opacity="0" fill="#fff"><circle cx="30" cy="30" r="1.3"/><circle cx="80" cy="55" r="1"/><circle cx="130" cy="22" r="1.4"/><circle cx="190" cy="48" r="1"/><circle cx="240" cy="18" r="1.2"/><circle cx="290" cy="40" r="1"/><circle cx="350" cy="24" r="1.4"/><circle cx="378" cy="62" r="1"/><circle cx="60" cy="90" r="1"/><circle cx="215" cy="84" r="1.1"/><circle cx="330" cy="92" r="1"/></g>
+        <circle id="orb" cx="312" cy="64" r="22" fill="#FFE98A"/>
+        <path id="m1" d="M0 140 L48 92 L84 122 L140 70 L196 124 L250 84 L310 128 L356 96 L400 130 V210 H0Z" fill="#9FB4F0"/>
+        <path id="m2" d="M0 158 L60 118 L110 148 L170 106 L236 150 L292 116 L350 150 L400 126 V210 H0Z" fill="#6F88E4"/>
+        <path id="m3" d="M0 176 Q80 150 160 172 T320 168 T400 172 V210 H0Z" fill="#E9F0FF"/>
+        <rect id="gnd" y="174" width="400" height="36" fill="#F7FAFF"/>
+        <rect y="176" width="400" height="2.5" fill="#B3BEE6"/>
+        <g id="trainG"><g transform="translate(34 138)">
+          <path d="M0 8 Q0 0 9 0 H52 V34 H0Z" fill="#FFD84D"/><rect x="8" y="6" width="22" height="11" rx="3" fill="#101433"/><rect x="34" y="6" width="14" height="11" rx="3" fill="#101433" opacity=".85"/><rect y="24" width="52" height="6" fill="#3B5BFF"/><circle cx="3" cy="14" r="2" fill="#fff"/>
+          <g fill="#F4F6FF"><rect x="55" y="2" width="56" height="32" rx="4"/><rect x="114" y="2" width="56" height="32" rx="4"/><rect x="173" y="2" width="56" height="32" rx="4"/><rect x="232" y="2" width="56" height="32" rx="4"/></g>
+          <g fill="#101433" opacity=".88"><rect x="60" y="8" width="10" height="9" rx="2.5"/><rect x="74" y="8" width="10" height="9" rx="2.5"/><rect x="88" y="8" width="10" height="9" rx="2.5"/><rect x="119" y="8" width="10" height="9" rx="2.5"/><rect x="133" y="8" width="10" height="9" rx="2.5"/><rect x="147" y="8" width="10" height="9" rx="2.5"/><rect x="178" y="8" width="10" height="9" rx="2.5"/><rect x="192" y="8" width="10" height="9" rx="2.5"/><rect x="206" y="8" width="10" height="9" rx="2.5"/><rect x="237" y="8" width="10" height="9" rx="2.5"/><rect x="251" y="8" width="10" height="9" rx="2.5"/><rect x="265" y="8" width="10" height="9" rx="2.5"/></g>
+          <g fill="#3B5BFF"><rect x="55" y="24" width="56" height="5"/><rect x="114" y="24" width="56" height="5"/><rect x="173" y="24" width="56" height="5"/><rect x="232" y="24" width="56" height="5"/></g>
+        </g></g>
+      </svg>
+      <div class="snow" id="snow"></div>
+      <div class="tag" id="tag">Connecting</div>
+    </div>
+    <div class="read">
+      <div class="eyebrow">Current speed</div>
+      <div class="speedrow" style="margin-top:10px"><div class="speed"><div class="num" id="spd">0</div><div class="unit">km/h</div></div><div class="quip" id="quip">Waiting for the train</div></div>
+      <div class="seggauge" id="gauge"></div>
+      <div class="gl"><span class="a0">0</span><span class="a1">110 limit</span><span class="a2">140 ETS</span></div>
+    </div>
   </section>
 
-  <section class="sec">
-    <div class="lbl">Route · 4,466 km</div>
-    <svg id="map" viewBox="0 0 520 230"></svg>
-    <div class="rail"><i id="prog"></i><b id="tr"></b></div>
-    <div class="provs" id="stamps"></div>
+  <section class="card tl">
+    <div class="eyebrow">The journey · 4,466 km</div>
+    <h2 id="jt">Vancouver to Toronto</h2>
+    <div id="stops"></div>
   </section>
 
-  <div class="stats">
-    <div class="stat"><div class="lbl">Distance covered</div><div class="val" id="dist">—</div></div>
-    <div class="stat"><div class="lbl">In Malaysia-lengths</div><div class="val" id="my">—</div><div class="sub">Perlis to Johor is about 750 km</div></div>
-    <div class="stat"><div class="lbl">Next stop</div><div class="val sm" id="next">—</div><div class="sub" id="eta"></div></div>
-    <div class="stat"><div class="lbl">Schedule</div><div class="val sm" id="delay">—</div><div class="sub" id="age"></div></div>
-    <div class="stat"><div class="lbl">On the train</div><div class="val" id="tl">—</div><div class="sub" id="tz"></div></div>
-    <div class="stat"><div class="lbl">Home in Kuala Lumpur</div><div class="val" id="kl">—</div><div class="sub">Malaysia Time</div></div>
+  <div class="tiles">
+    <div class="tile t1"><div class="eyebrow">Covered</div><div><div class="v" id="dist">—</div><p>since departure</p></div></div>
+    <div class="tile t2"><div class="eyebrow">Malaysia-lengths</div><div><div class="v" id="my">—</div><p>Perlis to Johor is about 750 km</p></div></div>
+    <div class="tile t3"><div class="eyebrow">Next stop</div><div><div class="v s" id="next">—</div><p id="eta"></p></div></div>
+    <div class="tile t4"><div class="eyebrow">Schedule</div><div><div class="v s" id="delay">—</div><p id="age"></p></div></div>
+    <div class="tile t5"><div class="eyebrow">Time on the train</div><div><div class="v" id="tl2">—</div><p id="tz"></p></div></div>
+    <div class="tile t6"><div class="eyebrow">Home in KL</div><div><div class="v" id="kl">—</div><p style="opacity:.9">Malaysia Time</p></div></div>
   </div>
 
-  <section class="scen" id="scen"></section>
+  <section class="card sc" id="scen"></section>
 
-  <section class="sec"><div class="lbl">Speed over time</div><svg id="spark" viewBox="0 0 300 64"></svg></section>
+  <section class="card sc"><div class="eyebrow">Speed over time</div><svg id="spark" viewBox="0 0 300 64"></svg></section>
 
   <footer id="foot"></footer>
 </div>
@@ -124,27 +138,29 @@ footer{padding:24px 6px 0;font:400 11px/1.6 var(--sans);color:var(--mut)}
 const FEED='https://tsimobile.viarail.ca/data/allData.json';
 const PROXIES=[u=>'api/data',u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
 const R=[['Vancouver',49.273,-123.098],['Kamloops',50.70,-120.36],['Jasper',52.88,-118.08],['Edmonton',53.57,-113.45],['Saskatoon',52.12,-106.65],['Melville',50.93,-102.80],['Winnipeg',49.89,-97.14],['Sioux Lookout',50.10,-91.92],['Armstrong',50.30,-89.03],['Hornepayne',49.21,-84.78],['Capreol',46.71,-80.93],['Toronto',43.645,-79.38]];
+const SHOW=['Vancouver','Kamloops','Jasper','Edmonton','Saskatoon','Winnipeg','Sioux Lookout','Hornepayne','Capreol','Toronto'];
 const TOTAL=4466;
-const PROV=['BC','AB','SK','MB','ON'];
-const provOf=lng=>lng<-120?0:lng<-110?1:lng<-101.4?2:lng<-95.15?3:4;
 const SCEN=[
- [0.00,'Coast Mountains and the Fraser Valley','Rainforest valleys and snow-capped peaks, green even in winter.'],
+ [0.00,'Coast Mountains','Rainforest valleys and snow-capped peaks, green even in winter.'],
  [0.13,'Thompson Plateau','Dry, open ranchland and frozen lakes, with long views in every direction.'],
- [0.22,'The Canadian Rockies','The tallest peaks of the trip. Keep an eye out for elk and bighorn sheep near the tracks.'],
+ [0.22,'The Canadian Rockies','The tallest peaks of the trip. Watch for elk and bighorn sheep near the tracks.'],
  [0.36,'The Prairies','Flat farmland, grain elevators marking each small town, and a sky that fills the window.'],
- [0.64,'Manitoba','Forest begins to take over from farmland, with the first of thousands of lakes. Winnipeg is the big city here.'],
- [0.72,'The Canadian Shield','Spruce, granite and lakes for hundreds of kilometres with almost no towns. On clear nights, the northern lights are possible.'],
+ [0.64,'Manitoba','Forest starts to take over from farmland, with the first of thousands of lakes. Winnipeg is the big city here.'],
+ [0.72,'The Canadian Shield','Spruce, granite and lakes for hundreds of kilometres with almost no towns. On clear nights the northern lights are possible.'],
  [0.95,'Southern Ontario','Farms and suburbs, then the CN Tower appears on the skyline.']];
+const SKY={dawn:['#FFB48A','#FFE7C2','#C9A2E8','#9A86E0','#F4ECFF','#FFD27A',0],day:['#69B7FF','#DDF2FF','#9FB4F0','#6F88E4','#F7FAFF','#FFE98A',0],gold:['#FF8F5E','#FFD6A0','#B78AD8','#7E6BD0','#FFF3E6','#FFF3B0',0],night:['#0D1240','#3A3FA0','#3B3F9A','#2A2E7C','#DDE3FF','#F4F6FF',1]};
 const $=id=>document.getElementById(id);
-let sel=2,feed=null,demo=false,hist=[],t0=Date.now();
+let sel=2,feed=null,demo=false,hist=[],t0=Date.now(),sceneKey='';
 function hav(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
 const cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));
 const poly=cum[cum.length-1];
-function project(lat,lng){let best=1e9,frac=0;for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];for(let s=0;s<=20;s++){const t=s/20,la=a[1]+(b[1]-a[1])*t,lo=a[2]+(b[2]-a[2])*t,d=hav(lat,lng,la,lo);if(d<best){best=d;frac=(cum[i-1]+(cum[i]-cum[i-1])*t)/poly}}}return frac}
+const frac=n=>cum[R.findIndex(r=>r[0]===n)]/poly;
+function project(lat,lng){let best=1e9,f=0;for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];for(let s=0;s<=20;s++){const t=s/20,la=a[1]+(b[1]-a[1])*t,lo=a[2]+(b[2]-a[2])*t,d=hav(lat,lng,la,lo);if(d<best){best=d;f=(cum[i-1]+(cum[i]-cum[i-1])*t)/poly}}}return f}
 function pointAt(f){const d=f*poly;for(let i=1;i<R.length;i++)if(d<=cum[i]){const t=(d-cum[i-1])/(cum[i]-cum[i-1]);return[R[i-1][1]+(R[i][1]-R[i-1][1])*t,R[i-1][2]+(R[i][2]-R[i-1][2])*t]}return[R[11][1],R[11][2]]}
 function zone(lng){return lng<-120?'America/Vancouver':lng<-110?'America/Edmonton':lng<-101.5?'America/Regina':lng<-90?'America/Winnipeg':'America/Toronto'}
 const ZN={'America/Vancouver':'Pacific','America/Edmonton':'Mountain','America/Regina':'Central, no daylight time','America/Winnipeg':'Central','America/Toronto':'Eastern'};
-function fmt(z){try{return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',timeZone:z})}catch(e){return '—'}}
+function fmt(z){try{return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:z})}catch(e){return '—'}}
+function hourIn(z){try{return +new Date().toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:z})%24}catch(e){return 12}}
 async function load(){
   for(const p of PROXIES){try{const r=await fetch(p(FEED),{cache:'no-store'});if(!r.ok)continue;feed=await r.json();demo=false;return}catch(e){}}
   feed=null;demo=true}
@@ -153,44 +169,52 @@ function pick(){
   for(const k of Object.keys(feed)){if(parseInt(k)!==sel)continue;const t=feed[k];if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false)c.push(t)}
   c.sort((a,b)=>String(b.instance||'').localeCompare(String(a.instance||''))||(a.pollMin||0)-(b.pollMin||0));
   return c[0]||null}
+function pending(){if(!feed)return null;for(const k of Object.keys(feed))if(parseInt(k)===sel&&!feed[k].arrived)return feed[k];return null}
 function demoTrain(){const e=(Date.now()-t0)/1000;let f=Math.min(1,0.28+e*0.00008);const g=sel===1?1-f:f,[la,lo]=pointAt(g);return{lat:la,lng:lo,speed:Math.round(78+22*Math.sin(e/9)),times:[]}}
-function quip(v){return v<5?'Stopped at a station.':v<45?'Easing through town.':v<85?'Cruising steadily.':v<110?'Rolling at pace.':'Faster than the highway limit.'}
-const X=lo=>20+(lo+124)/(124-79)*480,Y=la=>14+(54-la)/(54-43)*190;
-function seg(a,b){const o=[];const n=90;for(let i=0;i<=n;i++){const [la,lo]=pointAt(a+(b-a)*i/n);o.push(X(lo).toFixed(1)+','+Y(la).toFixed(1))}return o.join(' ')}
-function drawMap(lat,lng,f0){
-  const P=R.map(r=>[X(r[2]),Y(r[1])]);
-  let s=`<defs><filter id="gl" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter></defs><polyline points="${seg(0,1)}" fill="none" stroke="var(--line)" stroke-width="1.5"/>`;
-  if(lat!=null){const a=sel===2?0:f0,b=sel===2?f0:1;s+=`<polyline points="${seg(a,b)}" fill="none" stroke="var(--ink)" stroke-width="1.75" stroke-linecap="round"/>`}
-  R.forEach((r,i)=>{const up=['Edmonton','Jasper','Saskatoon','Kamloops','Capreol'].includes(r[0]);const big=i===0||i===R.length-1||r[0]==='Winnipeg'||r[0]==='Edmonton'||r[0]==='Jasper';
-    s+=`<circle cx="${P[i][0]}" cy="${P[i][1]}" r="${big?3:2}" fill="var(--bg)" stroke="var(--mut)" stroke-width="1"/>`;
-    if(big)s+=`<text x="${P[i][0]}" y="${P[i][1]+(up?-10:17)}" text-anchor="${i===0?'start':i===R.length-1?'end':'middle'}">${r[0]}</text>`});
-  if(lat!=null){const x=X(lng),y=Y(lat);s+=`<circle cx="${x}" cy="${y}" r="14" fill="var(--acc)" opacity=".55" filter="url(#gl)"/><circle cx="${x}" cy="${y}" r="5.5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/>`}
-  $('map').innerHTML=s}
-function spark(){const w=300,h=64,n=hist.length;if(n<2){$('spark').innerHTML='<text x="0" y="36" style="fill:var(--mut);font:11px var(--sans)">Collecting readings, updated every 20 seconds.</text>';return}
+function quip(v,wait){return wait?'Waiting to depart':v<5?'Stopped at a station':v<45?'Easing through town':v<85?'Cruising steadily':v<110?'Rolling at pace':'Faster than a highway'}
+function timeOf(t,name){if(!t||!t.times)return null;const k=name.toLowerCase().split(' ')[0];return t.times.find(x=>x.station&&x.station.toLowerCase().includes(k))||null}
+function hhmm(s){if(!s)return '';s=String(s);const m=s.match(/T(\d\d:\d\d)/);return m?m[1]:s}
+(function(){const sn=$('snow');for(let i=0;i<30;i++){const s=document.createElement('span'),z=2+Math.random()*3.2;s.style.cssText=`left:${Math.random()*105-3}%;width:${z}px;height:${z}px;animation-duration:${4+Math.random()*5}s;animation-delay:${-Math.random()*9}s;opacity:${.55+Math.random()*.4}`;sn.appendChild(s)}})();
+function scene(lng,v){const h=hourIn(zone(lng==null?-123:lng)),k=h>=17||h<7?'night':h>=15?'gold':h<9?'dawn':'day',p=SKY[k];
+  if(k!==sceneKey){sceneKey=k;$('s1').setAttribute('stop-color',p[0]);$('s2').setAttribute('stop-color',p[1]);$('m1').setAttribute('fill',p[2]);$('m2').setAttribute('fill',p[3]);$('gnd').setAttribute('fill',p[4]);$('m3').setAttribute('fill',p[4]);$('orb').setAttribute('fill',p[5]);$('stars').setAttribute('opacity',p[6])}
+  $('snow').style.setProperty('--drift',(-20-Math.min(v,130)*1.3)+'px');
+  document.querySelectorAll('#snow span').forEach((s,i)=>{s.style.animationDuration=(Math.max(1.6,6-v/30)+(i%5))+'s'})}
+function gauge(v){const g=$('gauge');if(!g.children.length)g.innerHTML='<i></i>'.repeat(14);[...g.children].forEach((e,i)=>{e.className=v>=i*10+4?(i>=11?'h':'a'):''})}
+function stopsList(p,t){
+  const order=(sel===2?SHOW:[...SHOW].reverse()),fr=order.map(n=>sel===2?frac(n):1-frac(n));
+  let nextIdx=fr.findIndex(f=>f>p+0.002);if(nextIdx<0)nextIdx=order.length-1;
+  $('stops').innerHTML=order.map((n,i)=>{
+    const last=i===order.length-1,past=fr[i]<=p+0.002,isNext=i===nextIdx&&!past;
+    const seg=last?0:Math.max(0,Math.min(1,(p-fr[i])/(fr[i+1]-fr[i])));
+    const here=!last&&p>=fr[i]&&p<fr[i+1];
+    const tm=timeOf(t,n),ts=tm?hhmm(tm.estimated||tm.eta||tm.scheduled):'';
+    return `<div class="stop ${past?'past':''} ${isNext?'next':''}"><div class="d"></div>${last?'':`<div class="c"><i style="height:${seg*100}%"></i>${here?`<b style="top:${seg*100}%"></b>`:''}</div>`}<div class="n">${n}</div><div class="m">${isNext?'Next stop':past?'Passed':'Ahead'}</div>${ts?`<div class="t">${ts}</div>`:''}</div>`}).join('');
+  return{order,fr,nextIdx}}
+function spark(){const w=300,h=64,n=hist.length;if(n<2){$('spark').innerHTML='<text x="0" y="36" style="fill:#666C93;font:12px Inter,sans-serif">Collecting readings, updated every 20 seconds.</text>';return}
   const mx=Math.max(120,...hist),l=hist.map((v,i)=>[(i/(n-1)*w).toFixed(1),(h-6-(v/mx)*(h-12)).toFixed(1)].join(',')).join(' ');
-  $('spark').innerHTML=`<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a36" stop-opacity=".28"/><stop offset="1" stop-color="#ff5a36" stop-opacity="0"/></linearGradient></defs><polygon points="0,${h} ${l} ${w},${h}" fill="url(#sg)"/><polyline points="${l}" fill="none" stroke="var(--acc)" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>`}
-function stamps(lng){const cur=provOf(lng),order=sel===2?[0,1,2,3,4]:[4,3,2,1,0],ci=order.indexOf(cur);
-  $('stamps').innerHTML=order.map((p,i)=>`<div class="prov ${i<=ci?'on':''} ${i===ci?'here':''}">${PROV[p]}</div>`).join('')}
-function scenery(f){let c=SCEN[0];for(const s of SCEN)if(f>=s[0])c=s;$('scen').innerHTML=`<div class="lbl">Now passing</div><h3>${c[1]}</h3><p>${c[2]}</p>`}
+  $('spark').innerHTML=`<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B5BFF" stop-opacity=".3"/><stop offset="1" stop-color="#3B5BFF" stop-opacity="0"/></linearGradient></defs><polygon points="0,${h} ${l} ${w},${h}" fill="url(#sg)"/><polyline points="${l}" fill="none" stroke="#3B5BFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`}
+function scenery(f){let c=SCEN[0];for(const s of SCEN)if(f>=s[0])c=s;$('scen').innerHTML=`<div class="eyebrow">Now passing</div><h2>${c[1]}</h2><p>${c[2]}</p>`}
 function render(){
-  const t=demo?demoTrain():pick();
-  $('status').className='status '+(demo?'demo':(t?'live':''));
-  $('badge').textContent=demo?'Demo':(t?'Live':'Not running');
-  if(!t){let nd=null;if(feed)for(const k of Object.keys(feed))if(parseInt(k)===sel&&!feed[k].arrived)nd=feed[k];
-    const d=nd&&nd.times&&nd.times[0];
-    $('next').textContent=d?'Departs '+(d.scheduled||d.estimated||'soon'):'Not yet departed';$('eta').textContent=d?d.station+', local time':'';
-    $('spd').textContent='0';$('quip').textContent='This train is not moving yet.';$('mt').style.width='0';drawMap();stamps(-123);return}
-  const f0=project(t.lat,t.lng),f=sel===1?1-f0:f0,km=Math.round(f*TOTAL),v=Math.round(t.speed||0);
-  $('spd').textContent=v;$('quip').textContent=quip(v);$('mt').style.width=Math.min(100,v/140*100)+'%';
-  $('prog').style.width=(f*100).toFixed(1)+'%';$('tr').style.left=(f*100).toFixed(1)+'%';
+  const t=demo?demoTrain():pick(),dest=sel===2?'Toronto':'Vancouver',orig=sel===2?'Vancouver':'Toronto';
+  $('jt').textContent=orig+' to '+dest;
+  $('live').className='live '+(demo?'demo':(t?'on':''));$('badge').textContent=demo?'Demo':(t?'Live':'Not running');
+  if(!t){const nd=pending(),d=nd&&nd.times&&nd.times[0];
+    $('tag').textContent=d?'Departs '+hhmm(d.scheduled||d.estimated):'Not yet departed';
+    $('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(sel===2?-123:-79.4,0);stopsList(0,nd);
+    $('dist').textContent='0 km';$('my').textContent='0.0×';$('next').textContent=orig;$('eta').textContent=d?d.station+', local time':'';$('delay').textContent='—';$('age').textContent='';
+    const z=sel===2?'America/Vancouver':'America/Toronto';$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
+    $('foot').textContent='Data from the VIA Rail train status feed, which is unofficial.';return}
+  const f0=project(t.lat,t.lng),p=sel===1?1-f0:f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
+  $('tag').textContent=(demo?'Demo · ':'')+'Train '+sel;
+  $('spd').textContent=v;$('quip').textContent=quip(v);gauge(v);scene(t.lng,v);
+  const st=stopsList(p,t);
   $('dist').textContent=km.toLocaleString()+' km';$('my').textContent=(km/750).toFixed(1)+'×';
-  drawMap(t.lat,t.lng,f0);scenery(f0);stamps(t.lng);
-  const z=zone(t.lng);$('tl').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
-  if(t.times&&t.times.length){const n=t.times.find(x=>!x.arrival&&(x.estimated||x.eta));
-    if(n){$('next').textContent=n.station;$('eta').textContent='Expected '+(n.eta||n.estimated);$('delay').textContent=n.diffMin!=null?(n.diffMin===0?'On time':Math.abs(n.diffMin)+' min '+(n.diffMin>0?'late':'early')):(n.diff||'On time')}}
-  else{$('next').textContent=demo?'Demo data':'—';$('delay').textContent=demo?'Demo data':'—'}
+  const nn=st.order[st.nextIdx],left=Math.max(0,Math.round((st.fr[st.nextIdx]-p)*TOTAL)),tm=timeOf(t,nn);
+  $('next').textContent=nn;$('eta').textContent=(left?left.toLocaleString()+' km away':'Arriving')+(tm&&(tm.estimated||tm.eta)?' · ETA '+hhmm(tm.estimated||tm.eta):'');
+  const dm=tm&&tm.diffMin!=null?tm.diffMin:null;$('delay').textContent=demo?'Demo data':dm==null?'Tracking':dm===0?'On time':Math.abs(dm)+' min '+(dm>0?'late':'early');
   $('age').textContent=t.pollMin!=null?'Updated '+t.pollMin+' min ago':'';
-  hist.push(v);if(hist.length>90)hist.shift();spark();
+  const z=zone(t.lng);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
+  scenery(f0);hist.push(v);if(hist.length>90)hist.shift();spark();
   $('foot').textContent=(demo?'Demo mode: simulated train because the live feed could not be reached. ':'')+'Data from the VIA Rail train status feed, which is unofficial. Speeds and times are approximate.'}
 async function tick(){await load();render()}
 function setTab(n){sel=n;$('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2);hist=[];render()}
