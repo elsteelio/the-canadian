@@ -112,7 +112,7 @@ footer{font-size:11px;color:var(--mut);text-align:center;padding:4px 10px}
 </div>
 <script>
 const FEED='https://tsimobile.viarail.ca/data/allData.json';
-const PROXIES=[u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
+const PROXIES=[u=>'api/data',u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
 const R=[['Vancouver',49.273,-123.098],['Kamloops',50.70,-120.36],['Jasper',52.88,-118.08],['Edmonton',53.57,-113.45],['Saskatoon',52.12,-106.65],['Melville',50.93,-102.80],['Winnipeg',49.89,-97.14],['Sioux Lookout',50.10,-91.92],['Armstrong',50.30,-89.03],['Hornepayne',49.21,-84.78],['Capreol',46.71,-80.93],['Toronto',43.645,-79.38]];
 const TOTAL=4466;
 const PROV=[['BC','British Columbia'],['AB','Alberta'],['SK','Saskatchewan'],['MB','Manitoba'],['ON','Ontario']];
@@ -162,7 +162,9 @@ function render(){
   const t=demo?demoTrain():pick();
   $('badge').className='pill '+(demo?'demo':(t?'live':''));
   $('badge').textContent=demo?'DEMO':(t?'LIVE':'Not running');
-  if(!t){$('next').textContent='Belum bertolak';$('spd').textContent='0';$('quip').textContent='This train is not on the move right now';drawMap();stamps(-123);return}
+  if(!t){let nd=null;if(feed)for(const k of Object.keys(feed))if(parseInt(k)===sel&&!feed[k].arrived)nd=feed[k];
+    const d=nd&&nd.times&&nd.times[0];
+    $('next').textContent=d?'Departs '+(d.scheduled||d.estimated||'soon'):'Belum bertolak';$('eta').textContent=d?d.station+' (local time)':'';$('spd').textContent='0';$('quip').textContent='This train is not on the move right now';drawMap();stamps(-123);return}
   const f0=project(t.lat,t.lng),f=sel===1?1-f0:f0,km=Math.round(f*TOTAL),v=Math.round(t.speed||0);
   $('spd').textContent=v;$('quip').textContent=quip(v);$('mt').style.width=Math.min(100,v/140*100)+'%';
   $('prog').style.width=(f*100).toFixed(1)+'%';$('tr').style.left=(f*100).toFixed(1)+'%';
