@@ -6,9 +6,9 @@
 <title>The Canadian — Live</title>
 <meta name="claude:search" content="An editorial-style live tracker for VIA Rail's The Canadian between Vancouver and Toronto. A large serif speed readout, a fine-line route map with a glowing position marker, province progress, distance in Malaysia-lengths, next stop, delay and two clocks. Shows a labelled demo if live data is unreachable.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0e0d0c;--ink:#f2ede4;--mut:#9a948a;--line:rgba(242,237,228,.14);--soft:rgba(242,237,228,.05);--acc:#ff5a36;--ok:#7bd8a4;--serif:"Fraunces","Iowan Old Style",Georgia,serif;--sans:"Inter",system-ui,-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:root{--bg:#0e0d0c;--ink:#f2ede4;--mut:#9a948a;--line:rgba(242,237,228,.14);--soft:rgba(242,237,228,.06);--acc:#ff5a36;--ok:#7bd8a4;--serif:"Bricolage Grotesque","Inter",system-ui,sans-serif;--sans:"Inter",system-ui,-apple-system,sans-serif;--mono:"Inter",system-ui,sans-serif}
 @media (prefers-color-scheme:light){:root{--bg:#f4f0e8;--ink:#15130f;--mut:#6f695f;--line:rgba(21,19,15,.15);--soft:rgba(21,19,15,.04);--ok:#1f8a58}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
@@ -19,46 +19,46 @@ body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:
 <body>
 <style>
 .wrap{max-width:560px;margin:0 auto}
-.lbl{font:500 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:18px;border-bottom:1px solid var(--line)}
-.mark{font:400 17px/1 var(--serif);letter-spacing:-.01em}.mark em{color:var(--acc);font-style:normal}
-.status{display:flex;align-items:center;gap:8px;font:500 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.lbl{font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+.top{display:flex;justify-content:space-between;align-items:center;padding-bottom:18px}
+.mark{font:800 20px/1 var(--serif);letter-spacing:-.03em}.mark em{color:var(--acc);font-style:normal}
+.status{display:flex;align-items:center;gap:8px;font:600 11px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;padding:8px 12px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--mut)}
 .status.live{color:var(--ok)}.status.live .dot{background:var(--ok);animation:pulse 2s infinite}
 .status.demo{color:var(--acc)}.status.demo .dot{background:var(--acc)}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(123,216,164,.5)}80%,100%{box-shadow:0 0 0 8px transparent}}
-.seg{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
-.seg button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:16px 0 14px;color:var(--mut);font:500 13px var(--sans);letter-spacing:.01em;text-align:left;cursor:pointer;transition:color .3s,border-color .3s}
-.seg button span{display:block;font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px;opacity:.8}
-.seg button.on{color:var(--ink);border-bottom-color:var(--acc)}
-.hero{padding:44px 0 34px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:20px;background:var(--soft);border:1px solid var(--line)}
+.seg button{background:none;border:0;border-radius:16px;min-height:52px;padding:10px 14px;color:var(--mut);font:600 14px var(--sans);text-align:left;cursor:pointer;transition:all .3s}
+.seg button span{display:block;font:600 10px var(--sans);letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px;opacity:.7}
+.seg button.on{color:#fff;background:linear-gradient(135deg,#ff5a36,#ff8a3d);box-shadow:0 10px 24px -10px rgba(255,90,54,.8)}
+.hero{margin-top:14px;padding:30px 24px 26px;border-radius:32px;background:linear-gradient(160deg,rgba(255,90,54,.16),var(--soft) 55%);border:1px solid var(--line)}
 .speed{display:flex;align-items:baseline;gap:12px;margin-top:14px}
-.num{font:300 clamp(112px,36vw,168px)/.82 var(--serif);letter-spacing:-.05em;font-variation-settings:"opsz" 144;font-variant-numeric:tabular-nums lining-nums}
-.unit{font:500 12px var(--mono);letter-spacing:.14em;color:var(--mut);text-transform:uppercase}
-.quip{font:italic 300 20px/1.3 var(--serif);color:var(--ink);margin-top:20px;opacity:.9}
-.gauge{margin-top:30px;height:1px;background:var(--line);position:relative}
-.gauge i{position:absolute;left:0;top:-1px;height:3px;background:var(--acc);width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.num{font:800 clamp(104px,34vw,150px)/.85 var(--serif);letter-spacing:-.06em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,var(--ink) 40%,var(--acc) 160%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.unit{font:700 14px var(--sans);letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+.quip{display:inline-block;font:600 14px/1.3 var(--sans);color:var(--ink);margin-top:20px;padding:9px 14px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.gauge{margin-top:26px;height:8px;border-radius:8px;background:var(--line);position:relative;overflow:hidden}
+.gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#ffb23d,var(--acc));width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
 .ticks{display:flex;justify-content:space-between;margin-top:10px}
-.sec{padding:30px 0;border-top:1px solid var(--line)}
+.sec{margin-top:12px;padding:22px 22px 24px;border-radius:28px;background:var(--soft);border:1px solid var(--line)}
 #map{width:100%;display:block;margin:18px 0 6px;overflow:visible}
-#map text{fill:var(--mut);font:500 8.5px var(--mono);letter-spacing:.08em;text-transform:uppercase}
-.rail{height:1px;background:var(--line);position:relative;margin:22px 0 10px}
-.rail i{position:absolute;left:0;top:-1px;height:3px;background:var(--ink);width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
-.rail b{position:absolute;top:-5px;width:11px;height:11px;border-radius:50%;background:var(--acc);transform:translateX(-50%);box-shadow:0 0 0 4px rgba(255,90,54,.25);transition:left 1.2s cubic-bezier(.2,.8,.2,1)}
+#map text{fill:var(--mut);font:600 9px var(--sans);letter-spacing:.04em}
+.rail{height:6px;border-radius:6px;background:var(--line);position:relative;margin:26px 0 10px}
+.rail i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ink);width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.rail b{position:absolute;top:-5px;width:16px;height:16px;border-radius:50%;background:var(--acc);transform:translateX(-50%);box-shadow:0 0 0 4px rgba(255,90,54,.25);transition:left 1.2s cubic-bezier(.2,.8,.2,1)}
 .provs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:20px}
-.prov{font:500 11px var(--mono);letter-spacing:.1em;color:var(--mut);padding-top:9px;border-top:2px solid var(--line);transition:.5s}
-.prov.on{color:var(--ink);border-top-color:var(--ink)}.prov.here{color:var(--acc);border-top-color:var(--acc)}
-.stats{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
-.stat{padding:22px 0;border-bottom:1px solid var(--line)}
-.stat:nth-child(odd){padding-right:16px;border-right:1px solid var(--line)}.stat:nth-child(even){padding-left:20px}
-.val{font:400 30px/1.1 var(--serif);letter-spacing:-.02em;margin-top:10px;font-variant-numeric:lining-nums}
-.val.sm{font-size:21px;line-height:1.2}
+.prov{font:700 12px var(--sans);letter-spacing:.06em;color:var(--mut);text-align:center;padding:9px 0;border-radius:12px;border:1px solid var(--line);transition:.5s}
+.prov.on{color:var(--ink);background:var(--soft)}.prov.here{color:#fff;background:var(--acc);border-color:var(--acc)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.stat{padding:18px;border-radius:24px;background:var(--soft);border:1px solid var(--line)}
+
+.val{font:700 30px/1.1 var(--serif);letter-spacing:-.03em;margin-top:10px;font-variant-numeric:tabular-nums}
+.val.sm{font-size:21px;line-height:1.2;letter-spacing:-.02em}
 .sub{font:400 12px/1.4 var(--sans);color:var(--mut);margin-top:6px}
-.scen{padding:30px 0}
-.scen h3{font:400 30px/1.1 var(--serif);letter-spacing:-.02em;margin:12px 0 14px}
+.scen{margin-top:12px;padding:24px 22px;border-radius:28px;background:linear-gradient(160deg,var(--soft),rgba(255,90,54,.12));border:1px solid var(--line)}
+.scen h3{font:800 28px/1.1 var(--serif);letter-spacing:-.03em;margin:12px 0 12px}
 .scen p{margin:0;color:var(--mut);font-size:15px;max-width:44ch}
 #spark{width:100%;display:block;margin-top:16px}
-footer{padding-top:24px;border-top:1px solid var(--line);font:400 11px/1.6 var(--sans);color:var(--mut)}
+footer{padding:24px 6px 0;font:400 11px/1.6 var(--sans);color:var(--mut)}
 </style>
 <div class="wrap">
   <div class="top"><div class="mark">The <em>Canadian</em></div><div class="status" id="status"><span class="dot"></span><span id="badge">Connecting</span></div></div>
