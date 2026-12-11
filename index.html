@@ -65,6 +65,18 @@ header{display:flex;justify-content:space-between;align-items:center;padding:4px
 .stop .m{font:500 12px var(--ui);color:var(--mut);margin-top:2px}
 .stop.next .n{color:var(--coral)}
 .stop .t{position:absolute;right:0;top:0;font:700 13px var(--ui);color:var(--ink);background:var(--bg);padding:4px 9px;border-radius:99px}
+.wx{padding:22px}
+.wxtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:14px}
+.wxt{font:800 60px/1 var(--display);letter-spacing:-.05em}
+.wxc{font:600 16px/1.2 var(--ui);margin-top:8px}
+.wxp{padding:9px 13px;border-radius:99px;font:700 11px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;background:var(--sun);white-space:nowrap}
+.wxp.night{background:#101433;color:#fff}.wxp.gold{background:#FFB27A}.wxp.dawn{background:#FFD0E6}
+.wxg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.wxg div{background:var(--bg);border-radius:18px;padding:12px 14px}
+.wxg span{display:block;font:700 10px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:7px}
+.wxg b{font:700 18px/1 var(--display);letter-spacing:-.02em}
+.wxs{margin-top:16px;font:600 13px/1.4 var(--ui);color:var(--mut)}
+.wxv{margin:12px 0 0;font:400 15px/1.55 var(--ui);color:var(--ink)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .tile{border-radius:28px;padding:18px 18px 20px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between}
 .tile .v{font:800 30px/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -111,6 +123,13 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
       <div class="seggauge" id="gauge"></div>
       <div class="gl"><span class="a0">0</span><span class="a1">110 limit</span><span class="a2">140 ETS</span></div>
     </div>
+  </section>
+
+  <section class="card wx"><div class="eyebrow">Outside the window</div>
+    <div class="wxtop"><div><div class="wxt" id="wxT">—</div><div class="wxc" id="wxC">Loading conditions</div></div><div class="wxp" id="wxPhase">—</div></div>
+    <div class="wxg"><div><span>Feels like</span><b id="wxF">—</b></div><div><span>Wind</span><b id="wxW">—</b></div><div><span>Cloud cover</span><b id="wxK">—</b></div><div><span>Visibility</span><b id="wxV">—</b></div></div>
+    <div class="wxs" id="wxSun"></div>
+    <p class="wxv" id="wxView"></p>
   </section>
 
   <section class="card tl">
@@ -175,7 +194,8 @@ function quip(v,wait){return wait?'Waiting to depart':v<5?'Stopped at a station'
 function timeOf(t,name){if(!t||!t.times)return null;const k=name.toLowerCase().split(' ')[0];return t.times.find(x=>x.station&&x.station.toLowerCase().includes(k))||null}
 function hhmm(s){if(!s)return '';s=String(s);const m=s.match(/T(\d\d:\d\d)/);return m?m[1]:s}
 (function(){const sn=$('snow');for(let i=0;i<30;i++){const s=document.createElement('span'),z=2+Math.random()*3.2;s.style.cssText=`left:${Math.random()*105-3}%;width:${z}px;height:${z}px;animation-duration:${4+Math.random()*5}s;animation-delay:${-Math.random()*9}s;opacity:${.55+Math.random()*.4}`;sn.appendChild(s)}})();
-function scene(lng,v){const h=hourIn(zone(lng==null?-123:lng)),k=h>=17||h<7?'night':h>=15?'gold':h<9?'dawn':'day',p=SKY[k];
+let lastScene=[-123,0],skyOv=null;
+function scene(lng,v){lastScene=[lng,v];const h=hourIn(zone(lng==null?-123:lng)),k=skyOv||(h>=17||h<7?'night':h>=15?'gold':h<9?'dawn':'day'),p=SKY[k];
   if(k!==sceneKey){sceneKey=k;$('s1').setAttribute('stop-color',p[0]);$('s2').setAttribute('stop-color',p[1]);$('m1').setAttribute('fill',p[2]);$('m2').setAttribute('fill',p[3]);$('gnd').setAttribute('fill',p[4]);$('m3').setAttribute('fill',p[4]);$('orb').setAttribute('fill',p[5]);$('stars').setAttribute('opacity',p[6])}
   $('snow').style.setProperty('--drift',(-20-Math.min(v,130)*1.3)+'px');
   document.querySelectorAll('#snow span').forEach((s,i)=>{s.style.animationDuration=(Math.max(1.6,6-v/30)+(i%5))+'s'})}
@@ -193,7 +213,8 @@ function stopsList(p,t){
 function spark(){const w=300,h=64,n=hist.length;if(n<2){$('spark').innerHTML='<text x="0" y="36" style="fill:#666C93;font:12px Inter,sans-serif">Collecting readings, updated every 20 seconds.</text>';return}
   const mx=Math.max(120,...hist),l=hist.map((v,i)=>[(i/(n-1)*w).toFixed(1),(h-6-(v/mx)*(h-12)).toFixed(1)].join(',')).join(' ');
   $('spark').innerHTML=`<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B5BFF" stop-opacity=".3"/><stop offset="1" stop-color="#3B5BFF" stop-opacity="0"/></linearGradient></defs><polygon points="0,${h} ${l} ${w},${h}" fill="url(#sg)"/><polyline points="${l}" fill="none" stroke="#3B5BFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`}
-function scenery(f){let c=SCEN[0];for(const s of SCEN)if(f>=s[0])c=s;$('scen').innerHTML=`<div class="eyebrow">Now passing</div><h2>${c[1]}</h2><p>${c[2]}</p>`}
+function regionAt(f){let c=SCEN[0];for(const s of SCEN)if(f>=s[0])c=s;return c}
+function scenery(f){const c=regionAt(f);$('scen').innerHTML=`<div class="eyebrow">Now passing</div><h2>${c[1]}</h2><p>${c[2]}</p>`}
 function render(){
   const t=demo?demoTrain():pick(),dest=sel===2?'Toronto':'Vancouver',orig=sel===2?'Vancouver':'Toronto';
   $('jt').textContent=orig+' to '+dest;
@@ -203,7 +224,7 @@ function render(){
     $('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(sel===2?-123:-79.4,0);stopsList(0,nd);
     $('dist').textContent='0 km';$('my').textContent='0.0×';$('next').textContent=orig;$('eta').textContent=d?d.station+', local time':'';$('delay').textContent='—';$('age').textContent='';
     const z=sel===2?'America/Vancouver':'America/Toronto';$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
-    $('foot').textContent='Data from the VIA Rail train status feed, which is unofficial.';return}
+    updateWx(sel===2?49.27:43.65,sel===2?-123.1:-79.38,SCEN[sel===2?0:6]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
   const f0=project(t.lat,t.lng),p=sel===1?1-f0:f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
   $('tag').textContent=(demo?'Demo · ':'')+'Train '+sel;
   $('spd').textContent=v;$('quip').textContent=quip(v);gauge(v);scene(t.lng,v);
@@ -214,8 +235,48 @@ function render(){
   const dm=tm&&tm.diffMin!=null?tm.diffMin:null;$('delay').textContent=demo?'Demo data':dm==null?'Tracking':dm===0?'On time':Math.abs(dm)+' min '+(dm>0?'late':'early');
   $('age').textContent=t.pollMin!=null?'Updated '+t.pollMin+' min ago':'';
   const z=zone(t.lng);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
-  scenery(f0);hist.push(v);if(hist.length>90)hist.shift();spark();
-  $('foot').textContent=(demo?'Demo mode: simulated train because the live feed could not be reached. ':'')+'Data from the VIA Rail train status feed, which is unofficial. Speeds and times are approximate.'}
+  scenery(f0);updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
+  $('foot').textContent=(demo?'Demo mode: simulated train because the live feed could not be reached. ':'')+'Data from the VIA Rail train status feed (unofficial) and Open-Meteo weather. Speeds and times are approximate.'}
+
+const WXN={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Heavy showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'};
+const SNOWY=[71,73,75,77,85,86],FOGGY=[45,48],WET=[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99];
+let wx=null,wxKey='',wxAt=0,wxReg=null;
+const mins=s=>+s.slice(11,13)*60+ +s.slice(14,16);
+const dur=m=>{m=Math.max(0,Math.round(m));return m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m':m+'m'};
+async function updateWx(lat,lng,reg){
+  wxReg=reg;const key=(Math.round(lat*2)/2)+','+(Math.round(lng*2)/2);
+  if(!wx||key!==wxKey||Date.now()-wxAt>600000){
+    try{const c=new AbortController();setTimeout(()=>c.abort(),8000);
+      const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat.toFixed(2)+'&longitude='+lng.toFixed(2)+'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,cloud_cover,visibility&daily=sunrise,sunset&timezone=auto&forecast_days=2',{signal:c.signal});
+      wx=await r.json();wxKey=key;wxAt=Date.now()}
+    catch(e){if(!wx){$('wxC').textContent='Weather unavailable right now';$('wxView').textContent='';return}}}
+  paintWx()}
+function paintWx(){
+  if(!wx||!wx.current||!wx.daily)return;const c=wx.current,tz=wx.timezone;
+  let now;try{const s=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:tz}).format(new Date());now=+s.slice(0,2)%24*60+ +s.slice(3,5)}catch(e){now=12*60}
+  const sr=mins(wx.daily.sunrise[0]),ss=mins(wx.daily.sunset[0]),sr2=mins(wx.daily.sunrise[1]||wx.daily.sunrise[0]);
+  const ph=now<sr-30?'night':now<sr+60?'dawn':now<ss-90?'day':now<ss+30?'gold':'night';
+  const code=c.weather_code,cloud=c.cloud_cover,reg=wxReg||SCEN[0];
+  $('wxT').textContent=Math.round(c.temperature_2m)+'°C';$('wxC').textContent=WXN[code]||'Conditions unknown';
+  $('wxPhase').textContent={night:'Night',dawn:'Sunrise light',day:'Daylight',gold:'Golden hour'}[ph];$('wxPhase').className='wxp '+ph;
+  $('wxF').textContent=Math.round(c.apparent_temperature)+'°C';$('wxW').textContent=Math.round(c.wind_speed_10m)+' km/h';$('wxK').textContent=Math.round(cloud)+'%';
+  $('wxV').textContent=c.visibility!=null?(c.visibility>=20000?'20+ km':(c.visibility/1000).toFixed(c.visibility<5000?1:0)+' km'):'—';
+  const t24=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const nxt=now<sr?'Sunrise in '+dur(sr-now):now<ss?'Sunset in '+dur(ss-now):'Sunrise in '+dur(1440-now+sr2);
+  $('wxSun').textContent=nxt+' · Sunrise '+t24(sr)+' · Sunset '+t24(ss)+' (local)';
+  let a;
+  if(SNOWY.includes(code))a=ph==='night'?'Snow is falling through the dark, lit only by passing towns and the train\'s own windows.':'Snow is falling, so the view is soft and white, with distant ridgelines fading out.';
+  else if(FOGGY.includes(code))a='Fog is hanging low, so expect little beyond the nearest trees and the tracks.';
+  else if(WET.includes(code))a='Wet weather is streaking the glass and muting the far view.';
+  else if(ph==='night')a=cloud<35?'The sky is clear and dark, so the stars should be sharp.':'Cloud covers the stars, so it is mostly darkness with the odd town light.';
+  else if(ph==='gold')a=cloud<60?'Low golden light is raking across the landscape, the best time for photos.':'Soft, low light with the sun hidden behind cloud.';
+  else if(ph==='dawn')a='First light is arriving, so shapes and colours are slowly coming out of the dark.';
+  else a=cloud<35?'Bright and clear, so views run all the way to the horizon.':cloud<75?'Sun is breaking through patchy cloud, with shifting light across the landscape.':'A flat grey sky, but the landscape colours still show.';
+  let b=ph==='night'?'Out there in the dark: '+reg[1]+' country. ':'Out there: '+reg[1]+'. '+reg[2]+' ';
+  if(ph==='night'&&cloud<35&&['The Canadian Shield','Manitoba','The Prairies','The Canadian Rockies'].includes(reg[1]))b+='Clear nights this far north can bring the northern lights, so look to the north.';
+  $('wxView').textContent=a+' '+b;
+  $('snow').style.opacity=SNOWY.includes(code)?1:.3;
+  if(skyOv!==ph){skyOv=ph;sceneKey='';scene(lastScene[0],lastScene[1])}}
 async function tick(){await load();render()}
 function setTab(n){sel=n;$('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2);hist=[];render()}
 $('t1').onclick=()=>setTab(1);$('t2').onclick=()=>setTab(2);
