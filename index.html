@@ -8,11 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0e0d0c;--ink:#f2ede4;--mut:#9a948a;--line:rgba(242,237,228,.14);--soft:rgba(242,237,228,.06);--acc:#ff5a36;--ok:#7bd8a4;--serif:"Bricolage Grotesque","Inter",system-ui,sans-serif;--sans:"Inter",system-ui,-apple-system,sans-serif;--mono:"Inter",system-ui,sans-serif}
-@media (prefers-color-scheme:light){:root{--bg:#f4f0e8;--ink:#15130f;--mut:#6f695f;--line:rgba(21,19,15,.15);--soft:rgba(21,19,15,.04);--ok:#1f8a58}}
+:root{--bg:#FBF7EF;--ink:#14122B;--mut:#6B6885;--line:rgba(20,18,43,.12);--soft:#fff;--acc:#FF5A36;--ok:#0E9F66;--blue:#2F4BFF;--lime:#C6FF3D;--serif:"Bricolage Grotesque","Inter",system-ui,sans-serif;--sans:"Inter",system-ui,-apple-system,sans-serif;--mono:"Inter",system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;padding:max(20px,env(safe-area-inset-top)) 22px max(40px,env(safe-area-inset-bottom));background:radial-gradient(120% 60% at 50% -10%,rgba(255,90,54,.10),transparent 60%),var(--bg)}
+body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;padding:max(20px,env(safe-area-inset-top)) 22px max(40px,env(safe-area-inset-bottom));background:var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -59,6 +58,33 @@ body{margin:0;color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:
 .scen p{margin:0;color:var(--mut);font-size:15px;max-width:44ch}
 #spark{width:100%;display:block;margin-top:16px}
 footer{padding:24px 6px 0;font:400 11px/1.6 var(--sans);color:var(--mut)}
+</style>
+<style>
+.status{background:#fff;color:var(--ink)}.status.live{color:var(--ok)}
+.seg{background:#fff}
+.seg button.on{background:var(--ink);color:var(--lime);box-shadow:0 10px 22px -12px rgba(20,18,43,.7)}
+.hero{position:relative;overflow:hidden;background:var(--blue);border:0;color:#fff}
+.hero>*{position:relative;z-index:1}
+.hero::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-90px;top:-70px;background:var(--lime);opacity:.95}
+.hero::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;left:-40px;bottom:-30px;background:var(--acc)}
+.hero .lbl{color:rgba(255,255,255,.8)}
+.hero .lbl:first-child{color:var(--ink)}
+.num{background:none;-webkit-text-fill-color:#fff;color:#fff}
+.hero .unit{color:var(--ink);font-weight:800}
+.hero .speed{position:relative}
+.hero .quip{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff}
+.hero .gauge{background:rgba(255,255,255,.25)}
+.hero .gauge i{background:var(--lime)}
+.sec{background:#fff}
+.stat{border:0;color:var(--ink)}
+.stat .lbl{color:rgba(20,18,43,.62)}.stat .sub{color:rgba(20,18,43,.66)}
+.stat:nth-child(1){background:#E3DAFF}.stat:nth-child(2){background:#C9F3DF}.stat:nth-child(3){background:#FFEFA0}
+.stat:nth-child(4){background:#FFD6C4}.stat:nth-child(5){background:#CDE5FF}.stat:nth-child(6){background:#FFD1E5}
+.scen{background:var(--acc);border:0;color:#fff}.scen h3,.scen p{color:#fff}.scen p{opacity:.92}.scen .lbl{color:rgba(255,255,255,.8)}
+.prov.on{background:#EDE8FF;color:var(--ink);border-color:transparent}
+.prov.here{background:var(--ink);color:var(--lime);border-color:var(--ink)}
+.rail b{box-shadow:0 0 0 5px rgba(255,90,54,.25)}
+#map text{fill:#6B6885}
 </style>
 <div class="wrap">
   <div class="top"><div class="mark">The <em>Canadian</em></div><div class="status" id="status"><span class="dot"></span><span id="badge">Connecting</span></div></div>
