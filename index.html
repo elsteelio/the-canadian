@@ -210,17 +210,15 @@ const SCEN_QC=[
  [0.68,'Montréal','Big-city skyline and the mountain behind it. Most passengers change trains here.'],
  [0.75,'Quebec countryside','Flat farmland and villages with tall steeples on the way to the old capital.'],
  [0.95,'Québec City','The Château Frontenac comes into view above the river.']];
-const R_OC=[['Montréal',45.50,-73.57],['Saint-Hyacinthe',45.62,-72.97],['Drummondville',45.88,-72.48],['Charny',46.72,-71.27],['Montmagny',46.98,-70.55],['Rivière-du-Loup',47.83,-69.54],['Mont-Joli',48.59,-68.19],['Matapédia',48.00,-66.97],['Campbellton',48.00,-66.67],['Bathurst',47.62,-65.65],['Miramichi',47.03,-65.50],['Moncton',46.09,-64.78],['Amherst',45.82,-64.20],['Truro',45.36,-63.28],['Halifax',44.64,-63.57]];
-const SHOW_OC=['Montréal','Drummondville','Charny','Rivière-du-Loup','Mont-Joli','Campbellton','Bathurst','Moncton','Truro','Halifax'];
+const R_OC=[['Charny',46.72,-71.27],['Montmagny',46.98,-70.55],['Rivière-du-Loup',47.83,-69.54],['Mont-Joli',48.59,-68.19],['Matapédia',48.00,-66.97],['Campbellton',48.00,-66.67],['Bathurst',47.62,-65.65],['Miramichi',47.03,-65.50],['Moncton',46.09,-64.78],['Amherst',45.82,-64.20],['Truro',45.36,-63.28],['Halifax',44.64,-63.57]];
+const SHOW_OC=['Charny','Rivière-du-Loup','Mont-Joli','Campbellton','Bathurst','Moncton','Truro','Halifax'];
 const SCEN_OC=[
- [0.000,'Montréal and the south shore','Leaving the big city behind for farmland, orchards and church spires on the St. Lawrence plain.'],
- [0.080,'Eastern Townships plain','Flat snowy fields and small towns on the way to the river. Drummondville is the first real stop.'],
- [0.190,'Québec City region','Crossing the river valley near Charny, with the lights of Québec City across the water.'],
- [0.250,'The Lower St. Lawrence','Mile after mile of river views, with the Laurentian hills on the far shore. This is mostly overnight.'],
- [0.460,'Gaspésie gateway','Mont-Joli, then the long climb up the Matapédia Valley through forested hills and a winding river.'],
- [0.570,'New Brunswick forest','Campbellton, then the Baie des Chaleurs shoreline and quiet spruce country through Bathurst and Miramichi.'],
- [0.800,'Moncton and the Tantramar','Big skies and flat marshland around Moncton, with the world\'s highest tides in the Bay of Fundy nearby.'],
- [0.930,'Nova Scotia','Past Truro and through rolling hills and farmland, then the harbour views as you come into Halifax.']];
+ [0.000,'Québec City region','Rolling out of the Québec City area, with the St. Lawrence River on your left and church spires in every village.'],
+ [0.066,'The Lower St. Lawrence','Mile after mile of river views, with the Laurentian hills on the far shore. Much of this is overnight.'],
+ [0.333,'Gaspésie gateway','Mont-Joli, then the long climb up the Matapédia Valley through forested hills beside a winding river.'],
+ [0.474,'New Brunswick forest','Campbellton, then the Baie des Chaleurs shoreline and quiet spruce country through Bathurst and Miramichi.'],
+ [0.762,'Moncton and the Tantramar','Big skies and flat marshland around Moncton, with the world\'s highest tides in the Bay of Fundy nearby.'],
+ [0.912,'Nova Scotia','Past Truro and through rolling hills and farmland, then the harbour views as you come into Halifax.']];
 const TRIPS={
  2:{id:2,label:'To Toronto',sub:'Train 2 · Dec 11',short:'Train 2',from:'Vancouver',to:'Toronto',total:4466,R:R_VAN,show:SHOW_VAN,scen:SCEN_VAN,biomes:['city','farm','coast','plateau','coast','rockies','prairie','prairie','boreal','shield','farm'],match:(k,t)=>parseInt(k)===2},
  3:{id:3,label:'To Québec City',sub:'Dec 18 · 11:30 AM',short:'Toronto → Québec',from:'Toronto',to:'Québec City',total:792,R:R_QC,show:SHOW_QC,scen:SCEN_QC,biomes:['toronto','farm','islands','valley','city','valley','qcity'],trains:[],
@@ -231,7 +229,7 @@ const TRIPS={
     const leg1=f.includes('TORONTO')&&/(^|\D)11:30/.test(s);
     const leg2=/MONTR/.test(f)&&/QU.BEC|CHARNY|FOY/.test(ln)&&/T2[12]:/.test(ls);
     return leg1||leg2}},
- 4:{id:4,label:'To Halifax',sub:'Dec 24 · Train 14',short:'The Ocean',from:'Montréal',to:'Halifax',total:1346,R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['city','farm','valley','islands','valley','boreal','boreal','farm'],trains:[14],match:(k,t)=>parseInt(k)===14&&String(k).includes('(12-24)')}};
+ 4:{id:4,label:'To Halifax',sub:'Dec 24 · Train 14',short:'The Ocean',from:'Québec City',to:'Halifax',total:1099,board:/CHARNY|FOY|QU.BEC/,R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['valley','islands','boreal','boreal','farm','farm'],trains:[14],match:(k,t)=>parseInt(k)===14&&String(k).includes('(12-24)')}};
 let R,SHOW,TOTAL,SCEN,T,cum,poly;
 function applyTrip(id){T=TRIPS[id];R=T.R;SHOW=T.show;TOTAL=T.total;SCEN=T.scen;cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));poly=cum[cum.length-1]}
 const SKY={dawn:['#FFB48A','#FFE7C2','#C9A2E8','#9A86E0','#F4ECFF','#FFD27A',0],day:['#69B7FF','#DDF2FF','#9FB4F0','#6F88E4','#F7FAFF','#FFE98A',0],gold:['#FF8F5E','#FFD6A0','#B78AD8','#7E6BD0','#FFF3E6','#FFF3B0',0],night:['#0D1240','#3A3FA0','#3B3F9A','#2A2E7C','#DDE3FF','#F4F6FF',1]};
@@ -254,6 +252,7 @@ function pick(){
   for(const k of Object.keys(feed)){const t=feed[k];if(!t||!T.match(k,t))continue;if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false)c.push({t,k})}
   c.sort((a,b)=>String(b.t.instance||'').localeCompare(String(a.t.instance||''))||(a.t.pollMin||0)-(b.t.pollMin||0));
   pickedKey=c[0]?c[0].k:null;return c[0]?c[0].t:null}
+function bt(nd){const a=nd&&nd.times;if(!a||!a.length)return null;if(T.board){const i=a.findIndex(e=>T.board.test(String(e.station||e.code||'').toUpperCase()));if(i>0)return a[i]}return a[0]}
 function pending(){if(!feed)return null;for(const k of Object.keys(feed))if(feed[k]&&T.match(k,feed[k])&&!feed[k].arrived)return feed[k];return null}
 function demoTrain(){const e=(Date.now()-t0)/1000;let f=Math.min(1,0.28+e*0.00008);const [la,lo]=pointAt(f);return{lat:la,lng:lo,speed:Math.round(78+22*Math.sin(e/9)),times:[]}}
 function quip(v,wait){return wait?'Waiting to depart':v<5?'Stopped at a station':v<45?'Easing through town':v<85?'Cruising steadily':v<110?'Rolling at pace':'Faster than a highway'}
@@ -448,7 +447,8 @@ function wallMs(s,tz){if(typeof s!=='string')return null;const m=s.match(/^(\d{4
 const wallHM=s=>{const m=typeof s==='string'&&s.match(/T(\d\d:\d\d)/);return m?m[1]:''};
 const sameName=(a,b)=>{a=String(a).toLowerCase();b=String(b).toLowerCase();return a===b||a.startsWith(b)||b.startsWith(a)};
 function buildStops(t){
-  const times=t&&t.times&&t.times.length?t.times:null;
+  let times=t&&t.times&&t.times.length?t.times:null;
+  if(times&&T.board){const bi=times.findIndex(e=>T.board.test(String(e.station||e.code||'').toUpperCase()));if(bi>0)times=times.slice(bi)}
   if(!times)return SHOW.map(n=>({name:n,frac:frac(n),fb:true}));
   const st=times.map(e=>{const tz=e.tz||'America/Toronto',a=e.arrival||{},d=e.departure||{};
     const saS=a.scheduled||e.scheduled,eaS=a.estimated||(typeof e.estimated==='string'?e.estimated:null)||(typeof e.eta==='string'?e.eta:null),sdS=d.scheduled,edS=d.estimated;
@@ -493,9 +493,9 @@ function render(){
   const t=demo?demoTrain():pick(),dest=T.to,orig=T.from;$('jk').textContent='The journey · '+TOTAL.toLocaleString()+' km';
   $('jt').textContent=orig+' to '+dest;
   $('live').className='live '+(demo?'demo':(t?'on':''));$('badge').textContent=demo?'Demo':(t?'Live':'Not running');
-  if(!t){const nd=pending(),d=nd&&nd.times&&nd.times[0];
+  if(!t){const nd=pending(),d=bt(nd);
     $('tag').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon'):'Not yet departed';
-    $('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);Scn.set({v:0,biome:T.biomes[0],station:(nd&&nd.times&&nd.times[0]&&nd.times[0].station)||T.from});stopsList(0,nd,true);
+    $('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);Scn.set({v:0,biome:T.biomes[0],station:(d&&d.station)||T.from});stopsList(0,nd,true);
     $('dist').textContent='0 km';$('my').textContent=TOTAL.toLocaleString()+' km';$('togo').textContent='until '+dest;$('next').textContent=orig;$('eta').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon')+' local time':'';$('delay').textContent='—';$('age').textContent='';
     const z=zone(R[0][2]);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
     try{mapUpdate(R[0][1],R[0][2],'Waiting to depart',false)}catch(e){console.warn('map',e)}updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
