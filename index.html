@@ -465,7 +465,7 @@ function render(){
     $('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);Scn.set({v:0,biome:T.biomes[0],station:(nd&&nd.times&&nd.times[0]&&nd.times[0].station)||T.from});stopsList(0,nd,true);
     $('dist').textContent='0 km';$('my').textContent=TOTAL.toLocaleString()+' km';$('togo').textContent='until '+dest;$('next').textContent=orig;$('eta').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon')+' local time':'';$('delay').textContent='—';$('age').textContent='';
     const z=zone(R[0][2]);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
-    mapUpdate(R[0][1],R[0][2],'Waiting to depart',false);updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
+    try{mapUpdate(R[0][1],R[0][2],'Waiting to depart',false)}catch(e){console.warn('map',e)}updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
   const f0=project(t.lat,t.lng),p=f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
   $('tag').textContent=(demo?'Demo · ':'')+T.short;
   $('spd').textContent=v;$('quip').textContent=quip(v);gauge(v);scene(t.lng,v);
@@ -477,7 +477,7 @@ function render(){
   $('delay').textContent=demo?'Demo data':ns2.delay==null?'Tracking':dlT(ns2.delay);
   $('age').textContent=t.pollMin!=null?'Updated '+t.pollMin+' min ago':'';
   const z=zone(t.lng);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
-  scenery(f0);mapUpdate(t.lat,t.lng,T.short+' · '+v+' km/h',!demo);updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
+  scenery(f0);try{mapUpdate(t.lat,t.lng,T.short+' · '+v+' km/h',!demo)}catch(e){console.warn('map',e)}updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
   $('foot').textContent=(demo?'Demo mode: simulated train because the live feed could not be reached. ':'')+'Data from the VIA Rail train status feed (unofficial), Open-Meteo weather and Esri maps. The dashed route is approximate. Speeds and times are approximate.'}
 
 const WXN={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Heavy showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'};
@@ -541,17 +541,18 @@ function initMap(){
   map=L.map('map',{zoomControl:false,dragging:!mob,scrollWheelZoom:false,tap:false,minZoom:3,maxZoom:12}).setView([51,-106],4);
   const ES='https://server.arcgisonline.com/ArcGIS/rest/services/',AT='Tiles © Esri',tl=(p,mz,o)=>L.tileLayer(ES+p+'/MapServer/tile/{z}/{y}/{x}',Object.assign({maxZoom:mz,attribution:AT},o||{}));
   const ofm=(name,tint)=>()=>{const g=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/'+name,attribution:'© OpenFreeMap © OpenMapTiles Data from OpenStreetMap'});
-    if(tint)g.getMaplibreMap().on('load',()=>{const m=g.getMaplibreMap();const P=(id,p,v)=>{try{m.setPaintProperty(id,p,v)}catch(e){}};
+    if(tint)g._tint=()=>{const m=g.getMaplibreMap();if(!m)return;const run=()=>{const P=(id,p,v)=>{try{m.setPaintProperty(id,p,v)}catch(e){}};
       (m.getStyle().layers||[]).forEach(l=>{const id=l.id,t=l.type;
         if(t==='background')P(id,'background-color','#EEF1FF');
         else if(/water/i.test(id)&&t==='fill')P(id,'fill-color','#BCD0FF');
         else if(/water/i.test(id)&&t==='line')P(id,'line-color','#BCD0FF');
         else if(/park|wood|forest|grass|landcover|landuse_(res|school|hospital)/i.test(id)&&t==='fill')P(id,'fill-color',/res|school|hospital/i.test(id)?'#E6E9FA':'#D8F1E3');
         else if(/boundary|admin/i.test(id)&&t==='line')P(id,'line-color','#9FA9DE');
-        else if(t==='symbol')P(id,'text-color','#3B4580')})});
+        else if(t==='symbol')P(id,'text-color','#3B4580')})};if(m.isStyleLoaded&&m.isStyleLoaded())run();else m.once('load',run)};
     return [g]};
   const STY=(window.L&&L.maplibreGL?[['Studio',ofm('positron',true)],['Colour',ofm('liberty',false)]]:[]).concat([['Light',()=>[tl('Canvas/World_Light_Gray_Base',16),tl('Canvas/World_Light_Gray_Reference',16,{pane:'shadowPane'})]],['Terrain',()=>[tl('World_Topo_Map',18)]],['Satellite',()=>[tl('World_Imagery',18),tl('Reference/World_Boundaries_and_Places',18,{pane:'shadowPane'})]]]);
-  let si=0,sl=[];const setStyle=n=>{sl.forEach(l=>map.removeLayer(l));si=n;sl=STY[n][1]();sl.forEach(l=>l.addTo(map));$('bStyle').textContent='Style: '+STY[n][0];try{localStorage.mapStyle2=n}catch(e){}};
+  const ES_FALLBACK=()=>[tl('Canvas/World_Light_Gray_Base',16),tl('Canvas/World_Light_Gray_Reference',16,{pane:'shadowPane'})];
+  let si=0,sl=[];const setStyle=n=>{sl.forEach(l=>map.removeLayer(l));si=n;try{sl=STY[n][1]();sl.forEach(l=>l.addTo(map));sl.forEach(l=>l._tint&&l._tint())}catch(e){console.warn('map style failed',e);sl.forEach(l=>{try{map.removeLayer(l)}catch(x){}});if(n<STY.length-3||!STY[n+1]){}sl=ES_FALLBACK();sl.forEach(l=>l.addTo(map))}$('bStyle').textContent='Style: '+STY[n][0];try{localStorage.mapStyle2=n}catch(e){}};
   try{si=+localStorage.mapStyle2||0}catch(e){}
   setStyle(si);$('bStyle').onclick=()=>setStyle((si+1)%STY.length);
   L.control.zoom({position:'bottomright'}).addTo(map);
