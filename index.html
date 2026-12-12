@@ -526,6 +526,10 @@ function chips(){$('bFollow').classList.toggle('on',follow);$('bFollow').textCon
 let routeGroup=null;
 function drawRoute(){if(!map)return;if(routeGroup)routeGroup.remove();routeGroup=L.layerGroup().addTo(map);
   routeLine=L.polyline(R.map(r=>[r[1],r[2]]),{color:'#3B5BFF',weight:1,opacity:0,interactive:false}).addTo(routeGroup);
+  const tid=T.id;fetch('api/route?trip='+tid).then(r=>r.ok?r.json():[]).then(a=>{if(T.id!==tid||!Array.isArray(a)||a.length<50||!routeGroup)return;
+    const ll=a.map(p=>[p[0],p[1]]);L.polyline(ll,{color:'#fff',weight:8,opacity:.9,lineCap:'round',lineJoin:'round',interactive:false}).addTo(routeGroup).bringToBack();
+    L.polyline(ll,{color:'#3B5BFF',weight:4,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(routeGroup).bringToBack();
+    routeLine=L.polyline(ll,{opacity:0,interactive:false}).addTo(routeGroup)}).catch(()=>{});
   const mid=Math.floor(R.length/2);
   R.forEach((r,i)=>{if(!SHOW.includes(r[0]))return;L.circleMarker([r[1],r[2]],{radius:5,color:'#3B5BFF',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip(r[0],{permanent:true,direction:'top',offset:[0,-5],className:'stl'+(i===0||i===R.length-1||i===mid?' key':'')}).addTo(routeGroup)})}
 function initMap(){
@@ -537,7 +541,6 @@ function initMap(){
   let si=0,sl=[];const setStyle=n=>{sl.forEach(l=>map.removeLayer(l));si=n;sl=STY[n][1]();sl.forEach(l=>l.addTo(map));$('bStyle').textContent='Style: '+STY[n][0];try{localStorage.mapStyle=n}catch(e){}};
   try{si=+localStorage.mapStyle||0}catch(e){}
   setStyle(si);$('bStyle').onclick=()=>setStyle((si+1)%STY.length);
-  L.tileLayer('https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,opacity:.85,attribution:'Rails © OpenRailwayMap',pane:'overlayPane'}).addTo(map);
   L.control.zoom({position:'bottomright'}).addTo(map);
   drawRoute();
   trailLine=L.polyline([],{color:'#FF6A4D',weight:5,opacity:.95,lineCap:'round',lineJoin:'round'}).addTo(map);

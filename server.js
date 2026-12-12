@@ -1,4 +1,5 @@
 const http = require('http');
+const route = require('./route');
 const fs = require('fs');
 const path = require('path');
 const page = path.join(__dirname, 'index.html');
@@ -46,6 +47,11 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     return res.end(JSON.stringify(trails[k] || []));
   }
+  if (req.url.startsWith('/api/route')) {
+    const id = new URL(req.url, 'http://x').searchParams.get('trip') || '';
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
+    return res.end(JSON.stringify(route.get(id)));
+  }
   if (req.url === '/healthz') { res.writeHead(200); return res.end('ok'); }
   fs.readFile(page, (err, data) => {
     if (err) { res.writeHead(500); return res.end('Page missing'); }
@@ -53,3 +59,5 @@ http.createServer(async (req, res) => {
     res.end(data);
   });
 }).listen(port, '0.0.0.0', () => console.log('Listening on ' + port));
+
+route.start();
