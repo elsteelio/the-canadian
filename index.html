@@ -7,14 +7,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/art/favicon-32.png">
 <link rel="apple-touch-icon" href="/art/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Coast to Coast">
-<meta property="og:title" content="Coast to Coast: live cross-Canada train tracker">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Are We There Yet?">
+<meta property="og:title" content="Are We There Yet? Live cross-Canada train tracker">
 <meta property="og:description" content="Follow the trip across Canada by rail, live: where the train is, how fast it's going, the weather and the next community.">
 <meta property="og:image" content="__ORIGIN__/art/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:url" content="__ORIGIN__/"><meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Coast to Coast"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Coast to Coast — Live cross-Canada train tracker</title>
+<meta name="apple-mobile-web-app-title" content="Are We There Yet?"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Are We There Yet? Live cross-Canada train tracker</title>
 <meta name="claude:search" content="A bright, playful live tracker for a coast-to-coast train trip across Canada with VIA Rail: The Canadian from Vancouver to Toronto, Toronto to Québec City, and The Ocean to Halifax. Animated scene, live map, weather and the next community along the way.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +32,7 @@ body{margin:0;overflow-x:hidden;width:100%;color:var(--ink);font:400 15px/1.5 va
 .wrap{max-width:520px;width:100%;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.wrap>*{min-width:0}
 .eyebrow{font:700 11px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 header{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0}
-.mark{font:800 24px/1 var(--display);letter-spacing:-.04em}.mark em{font-style:normal;color:var(--blue)}
+.mark{font:800 24px/1 var(--display);letter-spacing:-.04em}.mark em{font-style:normal;color:var(--blue)}.ayt{margin:2px 4px 10px;font:700 15px/1.3 var(--display);color:var(--ink,#101433);letter-spacing:-.01em;min-height:20px}.ayt b{color:var(--blue)}
 .live{display:flex;align-items:center;gap:8px;font:700 11px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;padding:9px 13px;border-radius:99px;background:#fff;color:var(--mut)}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
 .live.on{color:#0B8F5A}.live.on i{background:#16C47F;animation:pulse 1.8s infinite}
@@ -136,7 +136,8 @@ header{display:flex;justify-content:space-between;align-items:center;padding:4px
 footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 </style>
 <div class="wrap">
-  <header><div class="mark">Coast <em>to Coast</em></div><div class="live" id="live"><i></i><span id="badge">Connecting</span></div></header>
+  <header><div class="mark">Are we <em>there yet?</em></div><div class="live" id="live"><i></i><span id="badge">Connecting</span></div></header>
+  <div class="ayt" id="ayt"></div>
 
   <div class="seg"><button id="b2" class="on"><small>Dec 11</small>To Toronto</button><button id="b3"><small>Dec 18</small>To Québec</button><button id="b4"><small>Dec 24</small>To Halifax</button></div>
 
@@ -189,7 +190,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 
   <section class="card sc"><div class="eyebrow">Speed over time</div><svg id="spark" viewBox="0 0 300 64"></svg></section>
 
-  <footer id="foot"><div style="margin-top:6px;opacity:.7">Coast to Coast: Vancouver to Halifax by rail</div></footer>
+  <footer id="foot"><div style="margin-top:6px;opacity:.7">Are We There Yet? Vancouver to Halifax by rail</div></footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
@@ -684,13 +685,13 @@ function render(){
     try{whereIs(null,0,0)}catch(e){}$('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);Scn.set({v:0,biome:T.biomes[0],station:(d&&d.station)||T.from});stopsList(0,nd,true);
     $('dist').textContent='0 km';$('my').textContent=TOTAL.toLocaleString()+' km';$('togo').textContent='until '+dest;$('next').textContent=orig;$('eta').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon')+' local time':(T.sched?'Departs '+T.sched+' local time':'');$('delay').textContent='—';$('age').textContent='';
     const z=zone(R[0][2]);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';
-    try{mapUpdate(R[0][1],R[0][2],'Waiting to depart',false)}catch(e){console.warn('map',e)}updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
+    $('ayt').innerHTML='<b>Not yet.</b> Still waiting to leave.';try{mapUpdate(R[0][1],R[0][2],'Waiting to depart',false)}catch(e){console.warn('map',e)}updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
   const f0=project(t.lat,t.lng),p=f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
   $('tag').textContent=(demo?'Demo: ':'')+T.short;try{whereIs(t,p,v);if(t.est)$('whD').textContent+=' (estimated, GPS signal lost)'}catch(e){console.warn('where',e)}
   $('spd').textContent=v;$('quip').textContent=quip(v);gauge(v);scene(t.lng,v);
   const st=stopsList(p,t,false);
   {let bi=T.biomes[SCEN.indexOf(regionAt(f0))];if(T.id===2&&p>0.975)bi='toronto';let ns=null,nd2=1e9;st.stops.forEach(s=>{const d=Math.abs(s.frac-p)*TOTAL;if(d<nd2){nd2=d;ns=s}});const near=ns&&v<8&&nd2<25&&(ns.fb||ns.arr==null||Math.abs(ns.arr-st.now)<25*60000);Scn.set({v,biome:bi,station:near?ns.name:null})}
-  $('dist').textContent=km.toLocaleString()+' km';$('my').textContent=Math.max(0,TOTAL-km).toLocaleString()+' km';$('togo').textContent='until '+dest;
+  {const lf=Math.max(0,TOTAL-km);$('ayt').innerHTML=(t.arrived||lf<3)?'<b>Yes!</b> Arrived in '+dest+'.':'<b>Not yet.</b> '+lf.toLocaleString()+' km to go until '+dest+'.'}$('dist').textContent=km.toLocaleString()+' km';$('my').textContent=Math.max(0,TOTAL-km).toLocaleString()+' km';$('togo').textContent='until '+dest;
   const ns2=st.stops[st.ni],left=Math.max(0,Math.round((ns2.frac-p)*TOTAL)),eta=ns2.fb?null:(ns2.arr!=null?(ns2.arr-st.now)/60000:null);
   $('next').textContent=ns2.name;$('eta').textContent=eta!=null?(eta>1?'in '+dur(eta):'Arriving now')+', '+(ns2.eaH||ns2.saH)+' local':(left?left.toLocaleString()+' km away':'Arriving');
   $('delay').textContent=demo?'Demo data':ns2.delay==null?'Tracking':dlT(ns2.delay);

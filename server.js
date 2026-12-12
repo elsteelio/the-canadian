@@ -62,7 +62,7 @@ http.createServer(async (req, res) => {
   }
   if (req.url.split('?')[0] === '/manifest.webmanifest') {
     res.writeHead(200, { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'public, max-age=3600' });
-    return res.end(JSON.stringify({ name: 'Coast to Coast', short_name: 'Coast to Coast', description: 'Live cross-Canada train tracker', start_url: '/', display: 'standalone', background_color: '#ECEFFF', theme_color: '#ECEFFF', icons: [{ src: '/art/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/art/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
+    return res.end(JSON.stringify({ name: 'Are We There Yet?', short_name: 'There yet?', description: 'Live cross-Canada train tracker', start_url: '/', display: 'standalone', background_color: '#ECEFFF', theme_color: '#ECEFFF', icons: [{ src: '/art/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/art/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
   }
   if (req.url === '/favicon.ico') { res.writeHead(302, { Location: '/art/favicon-32.png' }); return res.end(); }
   if (req.url === '/healthz') { res.writeHead(200); return res.end('ok'); }
