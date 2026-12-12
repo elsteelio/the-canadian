@@ -1,0 +1,65 @@
+name: Deploy to GoDaddy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: godaddy-deploy
+  cancel-in-progress: true
+
+env:
+  BASE_URL: https://api.godaddy.com
+  # The app's id. If your app's id differs from its name, set a repository variable called GODADDY_APP_ID.
+  APP_ID: ${{ vars.GODADDY_APP_ID || 'train-tracker' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Zip the app
+        run: zip -r app.zip . -x '.git/*' '.github/*' 'node_modules/*' 'trails.json' 'routes.json' 'app.zip'
+
+      - name: Upload source to the preview copy
+        id: upload
+        env:
+          GODADDY_PAT: ${{ secrets.GODADDY_PAT }}
+        run: |
+          set -euo pipefail
+          resp=$(curl -sS -X POST "$BASE_URL/v1/hosting/apps/$APP_ID/imports" \
+            -H "Authorization: Bearer $GODADDY_PAT" -F "file=@app.zip")
+          echo "$resp"
+          id=$(echo "$resp" | jq -r '.id // .importId // .job.id // empty')
+          [ -n "$id" ] || { echo "No import id returned"; exit 1; }
+          for i in $(seq 1 60); do
+            s=$(curl -sS "$BASE_URL/v1/hosting/apps/$APP_ID/imports/$id" -H "Authorization: Bearer $GODADDY_PAT" | jq -r '.status // .job.status // empty')
+            echo "import: $s"
+            [ "$s" = "COMPLETED" ] && exit 0
+            [ "$s" = "FAILED" ] && exit 1
+            sleep 5
+          done
+          echo "Timed out waiting for the import"; exit 1
+
+      - name: Publish to the live copy (only if GODADDY_PUBLISH is true)
+        if: ${{ vars.GODADDY_PUBLISH == 'true' }}
+        env:
+          GODADDY_PAT: ${{ secrets.GODADDY_PAT }}
+        run: |
+          set -euo pipefail
+          resp=$(curl -sS -X POST "$BASE_URL/v1/hosting/apps/$APP_ID/deployments" \
+            -H "Authorization: Bearer $GODADDY_PAT" -H "Content-Type: application/json" -d '{}')
+          echo "$resp"
+          id=$(echo "$resp" | jq -r '.id // .deploymentId // .deployment.id // empty')
+          [ -n "$id" ] || { echo "No deployment id returned"; exit 1; }
+          for i in $(seq 1 90); do
+            s=$(curl -sS "$BASE_URL/v1/hosting/apps/$APP_ID/deployments/$id" -H "Authorization: Bearer $GODADDY_PAT" | jq -r '.status // empty')
+            echo "deployment: $s"
+            [ "$s" = "COMPLETED" ] && exit 0
+            [ "$s" = "FAILED" ] && exit 1
+            sleep 10
+          done
+          echo "Timed out waiting for the deployment"; exit 1
