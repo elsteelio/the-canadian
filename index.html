@@ -256,9 +256,11 @@ let loaded=false;
 async function load(){
   for(const p of PROXIES){try{const r=await fetch(p(FEED),{cache:'no-store'});if(!r.ok)continue;feed=await r.json();demo=false;loaded=true;return}catch(e){}}
   feed=null;demo=true;loaded=true}
+function startMs(t){const a=t&&t.times&&t.times[0];if(!a)return null;const d=a.departure||{};return wallMs(String(d.estimated||d.actual||d.scheduled||a.estimated||a.scheduled||''),a.tz)}
+function notLeft(t){const m=startMs(t);return m!=null&&m>Date.now()+60000}   // a run whose first departure is still ahead has not left, whatever its flags say
 function pick(){
   if(!feed)return null;const c=[];
-  for(const k of Object.keys(feed)){const t=feed[k];if(!t||!T.match(k,t))continue;if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false)c.push({t,k})}
+  for(const k of Object.keys(feed)){const t=feed[k];if(!t||!T.match(k,t))continue;if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false&&!notLeft(t))c.push({t,k})}
   c.sort((a,b)=>String(b.t.instance||'').localeCompare(String(a.t.instance||''))||(a.t.pollMin||0)-(b.t.pollMin||0));
   pickedKey=c[0]?c[0].k:null;return c[0]?c[0].t:null}
 function bidx(a){if(!T.board)return 0;for(const re of T.board){const i=a.findIndex(e=>re.test(String(e.station||e.code||'').toUpperCase()));if(i>=0)return i}return 0}
