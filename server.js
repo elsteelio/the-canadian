@@ -56,10 +56,15 @@ http.createServer(async (req, res) => {
     const f = path.basename(decodeURIComponent(req.url.split('?')[0]));
     return fs.readFile(path.join(__dirname, 'art', f), (err, data) => {
       if (err) { res.writeHead(404); return res.end('not found'); }
-      res.writeHead(200, { 'Content-Type': f.endsWith('.webp') ? 'image/webp' : 'application/octet-stream', 'Cache-Control': 'public, max-age=86400' });
+      res.writeHead(200, { 'Content-Type': f.endsWith('.webp') ? 'image/webp' : f.endsWith('.png') ? 'image/png' : 'application/octet-stream', 'Cache-Control': 'public, max-age=86400' });
       res.end(data);
     });
   }
+  if (req.url.split('?')[0] === '/manifest.webmanifest') {
+    res.writeHead(200, { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'public, max-age=3600' });
+    return res.end(JSON.stringify({ name: 'Coast to Coast', short_name: 'Coast to Coast', description: 'Live cross-Canada train tracker', start_url: '/', display: 'standalone', background_color: '#ECEFFF', theme_color: '#ECEFFF', icons: [{ src: '/art/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/art/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
+  }
+  if (req.url === '/favicon.ico') { res.writeHead(302, { Location: '/art/favicon-32.png' }); return res.end(); }
   if (req.url === '/healthz') { res.writeHead(200); return res.end('ok'); }
   fs.readFile(page, (err, data) => {
     if (err) { res.writeHead(500); return res.end('Page missing'); }
