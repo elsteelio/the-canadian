@@ -206,9 +206,10 @@ function zone(lng){return lng<-120?'America/Vancouver':lng<-110?'America/Edmonto
 const ZN={'America/Vancouver':'Pacific','America/Edmonton':'Mountain','America/Regina':'Central, no daylight time','America/Winnipeg':'Central','America/Toronto':'Eastern'};
 function fmt(z){try{return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:z})}catch(e){return '—'}}
 function hourIn(z){try{return +new Date().toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:z})%24}catch(e){return 12}}
+let loaded=false;
 async function load(){
-  for(const p of PROXIES){try{const r=await fetch(p(FEED),{cache:'no-store'});if(!r.ok)continue;feed=await r.json();demo=false;return}catch(e){}}
-  feed=null;demo=true}
+  for(const p of PROXIES){try{const r=await fetch(p(FEED),{cache:'no-store'});if(!r.ok)continue;feed=await r.json();demo=false;loaded=true;return}catch(e){}}
+  feed=null;demo=true;loaded=true}
 function pick(){
   if(!feed)return null;const c=[];
   for(const k of Object.keys(feed)){const t=feed[k];if(!t||!T.match(k,t))continue;if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false)c.push(t)}
@@ -374,6 +375,7 @@ const Scn=(()=>{
     setSky(k){if(k!==s.sky){s.sky=k;if(RM)draw()}},
     set(o){
       s.vT=RM?0:o.v;
+      if(!s.init){s.init=true;s.biome=o.biome;s.old=null;s.blend=1}
       if(o.biome&&o.biome!==s.biome){s.old=s.biome;s.biome=o.biome;s.blend=RM?1:0}
       if(o.station){if(!s.station||s.station!==o.station||s.leaving){const fresh=!s.station||s.leaving;s.station=o.station;s.leaving=false;if(fresh){s.stationX=(o.v<1||RM)?(Wl-172)/2+4:Wl+240}}}
       else if(s.station&&!s.leaving){s.leaving=true}
@@ -432,6 +434,7 @@ function spark(){const w=300,h=64,n=hist.length;if(n<2){$('spark').innerHTML='<t
 function regionAt(f){let c=SCEN[0];for(const s of SCEN)if(f>=s[0])c=s;return c}
 function scenery(f){const c=regionAt(f);$('scen').innerHTML=`<div class="eyebrow">Now passing</div><h2>${c[1]}</h2><p>${c[2]}</p>`}
 function render(){
+  if(!loaded){$('live').className='live';$('badge').textContent='Connecting';$('tag').textContent='Finding your train';$('quip').textContent='Finding the train…';return}
   const t=demo?demoTrain():pick(),dest=T.to,orig=T.from;$('jk').textContent='The journey · '+TOTAL.toLocaleString()+' km';
   $('jt').textContent=orig+' to '+dest;
   $('live').className='live '+(demo?'demo':(t?'on':''));$('badge').textContent=demo?'Demo':(t?'Live':'Not running');
