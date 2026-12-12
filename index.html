@@ -116,6 +116,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:4px
 .tile .v{font:800 clamp(22px,7.4vw,30px)/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .v.s{font-size:clamp(17px,5.4vw,23px);line-height:1.1;letter-spacing:-.03em}
 .tile p{margin:6px 0 0;font:500 12px/1.35 var(--ui);opacity:.75}
+.tiles .t5{grid-column:1/-1}
 .t1{background:var(--blue);color:#fff}.t2{background:var(--sun)}.t3{background:var(--mint)}.t4{background:var(--lilac)}.t5{background:var(--peach)}.t6{background:var(--coral);color:#fff}
 .t1 .eyebrow,.t6 .eyebrow{color:rgba(255,255,255,.8)}.t2 .eyebrow,.t3 .eyebrow,.t4 .eyebrow,.t5 .eyebrow{color:rgba(16,20,51,.6)}
 .sc{padding:22px}
@@ -172,7 +173,6 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
     <div class="tile t3"><div class="eyebrow">Next stop</div><div><div class="v s" id="next">—</div><p id="eta"></p></div></div>
     <div class="tile t4"><div class="eyebrow">Schedule</div><div><div class="v s" id="delay">—</div><p id="age"></p></div></div>
     <div class="tile t5"><div class="eyebrow" id="tlh">Time on the train</div><div><div class="v" id="tl2">—</div><p id="tz"></p></div></div>
-    <div class="tile t6"><div class="eyebrow">Home in KL</div><div><div class="v" id="kl">—</div><p style="opacity:.9">Malaysia Time</p></div></div>
   </div>
 
   <section class="card sc" id="scen"></section>
@@ -256,9 +256,20 @@ function startMs(t){const a=t&&t.times&&t.times[0];if(!a)return null;const d=a.d
 function notLeft(t){const m=startMs(t);return m!=null&&m>Date.now()+60000}   // a run whose first departure is still ahead has not left, whatever its flags say
 function pick(){
   if(!feed)return null;const c=[];
-  for(const k of Object.keys(feed)){const t=feed[k];if(!t||!T.match(k,t))continue;if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false&&!notLeft(t))c.push({t,k})}
+  for(const k of Object.keys(feed)){const t=feed[k];if(!t||!T.match(k,t))continue;if(t&&!t.arrived&&t.departed!==false&&!notLeft(t)&&((t.lat!=null&&t.lng!=null)||t.departed===true))c.push({t,k})}
   c.sort((a,b)=>String(b.t.instance||'').localeCompare(String(a.t.instance||''))||(a.t.pollMin||0)-(b.t.pollMin||0));
-  pickedKey=c[0]?c[0].k:null;return c[0]?c[0].t:null}
+  pickedKey=c[0]?c[0].k:null;const r=c[0]?c[0].t:null;
+  if(r&&(r.lat==null||r.lng==null)){const e=estPos(r);if(!e)return null;const [la,lo]=pointAt(e.f);return Object.assign({},r,{lat:la,lng:lo,speed:e.speed,est:true})}
+  return r}
+/* VIA drops lat/lng/speed when the train loses its cellular GPS signal (common in the mountains and the Shield). Then place the train from the schedule: between two stops, by the current time and the estimated times. */
+function estPos(t){const st=buildStops(t);if(!st||!st.length||st[0].fb)return null;const now=Date.now();
+  const A=s=>s.arr!=null?s.arr:s.dep,D=s=>s.dep!=null?s.dep:s.arr;
+  if(A(st[0])==null)return null;if(now<=D(st[0]))return{f:st[0].frac||0,speed:0};
+  for(let i=0;i<st.length;i++){const a=st[i],b=st[i+1];
+    if(now>=A(a)&&now<=D(a))return{f:a.frac,speed:0};
+    if(!b)break;const d0=D(a),a1=A(b);if(d0==null||a1==null)continue;
+    if(now>d0&&now<a1){const u=(now-d0)/(a1-d0),km=(b.frac-a.frac)*TOTAL,hrs=(a1-d0)/3600000;return{f:a.frac+(b.frac-a.frac)*u,speed:Math.round(Math.max(0,Math.min(125,hrs>0?km/hrs:0)))}}}
+  return{f:1,speed:0}}
 function bidx(a){if(!T.board)return 0;for(const re of T.board){const i=a.findIndex(e=>re.test(String(e.station||e.code||'').toUpperCase()));if(i>=0)return i}return 0}
 function bt(nd){const a=nd&&nd.times;if(!a||!a.length)return null;return a[bidx(a)]}
 function pending(){if(!feed)return null;for(const k of Object.keys(feed))if(feed[k]&&T.match(k,feed[k])&&!feed[k].arrived)return feed[k];return null}
@@ -636,15 +647,15 @@ function render(){
     if(!loaded){$('live').className='live';$('badge').textContent='Connecting';$('tag').textContent='Finding your train';$('quip').textContent='Finding the train…';return}
   const t=demo?demoTrain():pick(),dest=T.to,orig=T.from;$('jk').textContent='The journey: '+TOTAL.toLocaleString()+' km';
   $('jt').textContent=orig+' to '+dest;
-  $('live').className='live '+(demo?'demo':(t?'on':''));$('badge').textContent=demo?'Demo':(t?'Live':'Not running');
+  $('live').className='live '+(demo?'demo':(t?'on':''));$('badge').textContent=demo?'Demo':(t?(t.est?'Estimated':'Live'):'Not running');
   if(!t){const nd=pending(),d=bt(nd);
     $('tag').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon'):(T.sched?'Departs '+T.sched:'Not yet departed');
     try{whereIs(null,0,0)}catch(e){}$('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);Scn.set({v:0,biome:T.biomes[0],station:(d&&d.station)||T.from});stopsList(0,nd,true);
     $('dist').textContent='0 km';$('my').textContent=TOTAL.toLocaleString()+' km';$('togo').textContent='until '+dest;$('next').textContent=orig;$('eta').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon')+' local time':(T.sched?'Departs '+T.sched+' local time':'');$('delay').textContent='—';$('age').textContent='';
-    const z=zone(R[0][2]);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
+    const z=zone(R[0][2]);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';
     try{mapUpdate(R[0][1],R[0][2],'Waiting to depart',false)}catch(e){console.warn('map',e)}updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
   const f0=project(t.lat,t.lng),p=f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
-  $('tag').textContent=(demo?'Demo: ':'')+T.short;try{whereIs(t,p,v)}catch(e){console.warn('where',e)}
+  $('tag').textContent=(demo?'Demo: ':'')+T.short;try{whereIs(t,p,v);if(t.est)$('whD').textContent+=' (estimated, GPS signal lost)'}catch(e){console.warn('where',e)}
   $('spd').textContent=v;$('quip').textContent=quip(v);gauge(v);scene(t.lng,v);
   const st=stopsList(p,t,false);
   {let bi=T.biomes[SCEN.indexOf(regionAt(f0))];if(T.id===2&&p>0.975)bi='toronto';let ns=null,nd2=1e9;st.stops.forEach(s=>{const d=Math.abs(s.frac-p)*TOTAL;if(d<nd2){nd2=d;ns=s}});const near=ns&&v<8&&nd2<25&&(ns.fb||ns.arr==null||Math.abs(ns.arr-st.now)<25*60000);Scn.set({v,biome:bi,station:near?ns.name:null})}
@@ -653,7 +664,7 @@ function render(){
   $('next').textContent=ns2.name;$('eta').textContent=eta!=null?(eta>1?'in '+dur(eta):'Arriving now')+', '+(ns2.eaH||ns2.saH)+' local':(left?left.toLocaleString()+' km away':'Arriving');
   $('delay').textContent=demo?'Demo data':ns2.delay==null?'Tracking':dlT(ns2.delay);
   $('age').textContent=t.pollMin!=null?'Updated '+t.pollMin+' min ago':'';
-  const z=zone(t.lng);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
+  const z=zone(t.lng);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';
   scenery(f0);try{mapUpdate(t.lat,t.lng,T.short+', '+v+' km/h',!demo)}catch(e){console.warn('map',e)}updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
   $('foot').textContent=(demo?'Demo mode: simulated train because the live feed could not be reached. ':'')+'Data from the VIA Rail train status feed (unofficial), Open-Meteo weather and Esri maps. The dashed route is approximate. Speeds and times are approximate.'}
 
