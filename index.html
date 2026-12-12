@@ -127,7 +127,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 <div class="wrap">
   <header><div class="mark">Coast <em>to Coast</em></div><div class="live" id="live"><i></i><span id="badge">Connecting</span></div></header>
 
-  <div class="seg"><button id="b2" class="on"><small>Dec 11 · Train 2</small>To Toronto</button><button id="b3"><small>Dec 18 · 11:30</small>To Québec</button><button id="b4"><small>Dec 24 · Train 14</small>To Halifax</button></div>
+  <div class="seg"><button id="b2" class="on"><small>Dec 11 · Train 2</small>To Toronto</button><button id="b3"><small>Dec 18 · 664 + 28</small>To Québec</button><button id="b4"><small>Dec 24 · Train 14</small>To Halifax</button></div>
 
   <section class="card">
     <div class="scene">
@@ -208,8 +208,8 @@ const SCEN_VAN=[
  [0.548,'Winnipeg','Manitoba\'s capital where the Red and Assiniboine rivers meet, with The Forks and the Esplanade Riel footbridge.'],
  [0.578,'Manitoba','Forest starts to take over from farmland, with the first of thousands of lakes.'],
  [0.640,'The Canadian Shield','Spruce, granite and lakes for hundreds of kilometres with almost no towns. On clear nights the northern lights are possible.'],
- [0.930,'Southern Ontario','Farms and suburbs, then the CN Tower appears on the skyline.']];const R_QC=[['Toronto',43.645,-79.381],['Oshawa',43.88,-78.86],['Belleville',44.17,-77.39],['Kingston',44.24,-76.51],['Brockville',44.59,-75.68],['Cornwall',45.02,-74.73],['Montréal',45.50,-73.57],['Drummondville',45.88,-72.48],['Québec City',46.82,-71.21]];
-const SHOW_QC=['Toronto','Kingston','Brockville','Montréal','Drummondville','Québec City'];
+ [0.930,'Southern Ontario','Farms and suburbs, then the CN Tower appears on the skyline.']];const R_QC=[['Toronto',43.645,-79.381],['Oshawa',43.88,-78.86],['Belleville',44.17,-77.39],['Kingston',44.24,-76.51],['Brockville',44.59,-75.68],['Cornwall',45.02,-74.73],['Montréal',45.50,-73.57],['Saint-Hyacinthe',45.62,-72.96],['Drummondville',45.88,-72.48],['Charny',46.72,-71.27],['Québec City',46.82,-71.21]];
+const SHOW_QC=['Toronto','Kingston','Montréal','Saint-Hyacinthe','Drummondville','Québec City'];
 const SCEN_QC=[
  [0.00,'Lake Ontario shore','Toronto and its lakeside suburbs, with the lake glinting off to the south.'],
  [0.08,'Eastern Ontario farmland','Rolling fields, small towns and long straight stretches of track beside the highway.'],
@@ -230,14 +230,8 @@ const SCEN_OC=[
  [0.955,'Halifax','Downtown Halifax rises above the harbour, with Citadel Hill, the ferry and the big suspension bridge.']];
 const TRIPS={
  2:{id:2,kind:'canadian',label:'To Toronto',sub:'Train 2 · Dec 11',short:'Train 2',from:'Vancouver',to:'Toronto',total:4466,R:R_VAN,show:SHOW_VAN,scen:SCEN_VAN,biomes:['city','farm','coast','plateau','coast','rockies','jasper','rockies','prairie','edmonton','prairie','prairie','saskatoon','prairie','winnipeg','boreal','shield','farm'],match:(k,t)=>parseInt(k)===2},
- 3:{id:3,kind:'corridor',label:'To Québec City',sub:'Dec 18 · 11:30 AM',short:'Toronto → Québec',from:'Toronto',to:'Québec City',total:792,R:R_QC,show:SHOW_QC,scen:SCEN_QC,biomes:['toronto','farm','kingston','villages','montreal','villages','qcity'],trains:[],
-  match:(k,t)=>{if(TRIPS[3].trains.length)return TRIPS[3].trains.includes(parseInt(k));
-    if(t.instance&&!String(t.instance).startsWith('2026-12-18'))return false;
-    const f=String(t.from||'').toUpperCase(),a=t.times||[],d=a[0],l=a[a.length-1],s=String(d?(d.departure&&d.departure.scheduled)||d.scheduled||d.estimated||'':''),
-      ls=String(l?(l.arrival&&l.arrival.scheduled)||l.scheduled||l.estimated||'':''),ln=String(l&&l.station||t.to||'').toUpperCase();
-    const leg1=f.includes('TORONTO')&&/(^|\D)11:30/.test(s);
-    const leg2=/MONTR/.test(f)&&/QU.BEC|CHARNY|FOY/.test(ln)&&/T2[12]:/.test(ls);
-    return leg1||leg2}},
+ 3:{id:3,kind:'corridor',label:'To Québec City',sub:'Dec 18 · Trains 664 + 28',short:'Toronto → Québec',from:'Toronto',to:'Québec City',total:792,R:R_QC,show:SHOW_QC,scen:SCEN_QC,biomes:['toronto','farm','kingston','villages','montreal','villages','qcity'],trains:[664,28],
+  match:(k,t)=>{const n=parseInt(k);return (n===664||n===28)&&(String(k).includes('(12-18)')||String(t&&t.instance||'').startsWith('2026-12-18'))}},
  4:{id:4,kind:'ocean',label:'To Halifax',sub:'Dec 24 · Train 14',short:'The Ocean',from:'Québec City',to:'Halifax',total:1105,board:[/FOY/,/CHARNY/,/QU.BEC/],sched:'22:12',R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['qcity','villages','matapedia','nbcoast','moncton','maritimes','halifax'],trains:[14],match:(k,t)=>parseInt(k)===14&&String(k).includes("(12-24)")}};
 let R,SHOW,TOTAL,SCEN,T,cum,poly;
 function applyTrip(id){T=TRIPS[id];R=T.R;SHOW=T.show;TOTAL=T.total;SCEN=T.scen;cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));poly=cum[cum.length-1]}
