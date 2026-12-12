@@ -52,6 +52,14 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
     return res.end(JSON.stringify(route.get(id)));
   }
+  if (req.url.startsWith('/art/')) {
+    const f = path.basename(decodeURIComponent(req.url.split('?')[0]));
+    return fs.readFile(path.join(__dirname, 'art', f), (err, data) => {
+      if (err) { res.writeHead(404); return res.end('not found'); }
+      res.writeHead(200, { 'Content-Type': f.endsWith('.webp') ? 'image/webp' : 'application/octet-stream', 'Cache-Control': 'public, max-age=86400' });
+      res.end(data);
+    });
+  }
   if (req.url === '/healthz') { res.writeHead(200); return res.end('ok'); }
   fs.readFile(page, (err, data) => {
     if (err) { res.writeHead(500); return res.end('Page missing'); }

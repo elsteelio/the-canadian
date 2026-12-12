@@ -229,7 +229,7 @@ const TRIPS={
     const leg1=f.includes('TORONTO')&&/(^|\D)11:30/.test(s);
     const leg2=/MONTR/.test(f)&&/QU.BEC|CHARNY|FOY/.test(ln)&&/T2[12]:/.test(ls);
     return leg1||leg2}},
- 4:{id:4,label:'To Halifax',sub:'Dec 24 · Train 14',short:'The Ocean',from:'Québec City',to:'Halifax',total:1105,board:[/FOY/,/CHARNY/,/QU.BEC/],sched:'22:12',R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['valley','islands','boreal','boreal','farm','farm'],trains:[14],match:(k,t)=>parseInt(k)===14&&String(k).includes("(12-24)")}};
+ 4:{id:4,label:'To Halifax',sub:'Dec 24 · Train 14',short:'The Ocean',from:'Québec City',to:'Halifax',total:1105,board:[/FOY/,/CHARNY/,/QU.BEC/],sched:'22:12',R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['valley','islands','boreal','boreal','maritimes','maritimes'],trains:[14],match:(k,t)=>parseInt(k)===14&&String(k).includes("(12-24)")}};
 let R,SHOW,TOTAL,SCEN,T,cum,poly;
 function applyTrip(id){T=TRIPS[id];R=T.R;SHOW=T.show;TOTAL=T.total;SCEN=T.scen;cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));poly=cum[cum.length-1]}
 const SKY={dawn:['#FFB48A','#FFE7C2','#C9A2E8','#9A86E0','#F4ECFF','#FFD27A',0],day:['#69B7FF','#DDF2FF','#9FB4F0','#6F88E4','#F7FAFF','#FFE98A',0],gold:['#FF8F5E','#FFD6A0','#B78AD8','#7E6BD0','#FFF3E6','#FFF3B0',0],night:['#0D1240','#3A3FA0','#3B3F9A','#2A2E7C','#DDE3FF','#F4F6FF',1]};
@@ -272,7 +272,7 @@ const Scn=(()=>{
   const dk=(a,t)=>mix(a,[8,10,40],t);
   function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
   function hash(s){let h=7;for(const ch of s)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0}
-  let NW=false;const wrap=(x,f)=>{f(x);if(!NW){f(x-W);f(x+W)}};const LM={toronto:'cn',qcity:'chateau'};
+  let NW=false;const wrap=(x,f)=>{f(x);if(!NW){f(x-W);f(x+W)}};const LM={};
   const cache={};
   let s={v:0,vT:0,biome:'prairie',old:null,blend:1,sky:'day',station:null,stationX:-999,leaving:false,o:[0,0,0,0],t:0};
   let Wl=400,raf=0,last=0,dpr=1;
@@ -346,7 +346,18 @@ const Scn=(()=>{
            (C,r)=>{for(let i=0;i<12;i++)house(i*34+r()*6,172,C,r()>.5?C.wall:C.red)},
            (C,r)=>{lamp(70,208,C);lamp(250,208,C);lamp(360,208,C)}]
   };
-  function tile(biome,li){const k=biome+li+s.sky;if(cache[k])return cache[k];
+  const ART={rockies:['rockies-far','rockies-near'],coast:['rockies-far',null],prairie:['prairie-far','prairie-near'],boreal:['shield-far','shield-near'],shield:['shield-far','shield-near'],farm:['farm',null],toronto:['toronto',null],qcity:['qcity',null],maritimes:['maritimes-far','maritimes-near']};
+  const AI={},TINT={dawn:'rgba(255,170,150,.2)',gold:'rgba(255,130,80,.26)',night:'rgba(8,12,58,.72)'};
+  function loadArt(n){if(AI[n])return AI[n];const im=new Image(),r=AI[n]={im,ok:false};im.onload=()=>{r.ok=true;for(const k in cache)if(k[0]==='@')delete cache[k];if(RM)draw()};im.onerror=()=>{r.bad=true};im.src='art/'+n+'.webp';return r}
+  Object.values(ART).forEach(a=>a.forEach(n=>n&&loadArt(n)));
+  const artReady=n=>!n||(AI[n]&&AI[n].ok);
+  function artTile(n){const k='@'+n+s.sky;if(cache[k])return cache[k];const im=AI[n].im,sc=Math.min(.6,150/im.height),wu=im.width*sc;
+    const o=document.createElement('canvas');o.width=Math.round(wu*2);o.height=H*2;const g=o.getContext('2d'),hh=im.height*sc*2;
+    g.drawImage(im,0,(GY+4)*2-hh,o.width,hh);const tn=TINT[s.sky];if(tn){g.globalCompositeOperation='source-atop';g.fillStyle=tn;g.fillRect(0,0,o.width,o.height)}
+    return cache[k]=o}
+  function tile(biome,li){const A=ART[biome];
+    if(A&&A.every(artReady)){if(li>1||!A[li])return null;return artTile(A[li])}
+    const k=biome+li+s.sky;if(cache[k])return cache[k];
     const o=document.createElement('canvas');o.width=W*2;o.height=H*2;
     const cc=o.getContext('2d');cc.scale(2,2);
     // run builders against the offscreen context
@@ -398,7 +409,7 @@ const Scn=(()=>{
     g.fillStyle=C.lit?'#FFD76A':'#101433';g.globalAlpha=C.lit?.95:.8;
     for(let i=0;i<22;i++)g.fillRect(20+i*8.5,14,4,4);for(let i=0;i<16;i++)g.fillRect(40+i*8.5,2,4,4);for(let i=0;i<8;i++)g.fillRect(78+i*9,-9,4,4);g.globalAlpha=1;
     g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.moveTo(0,40);g.quadraticCurveTo(120,50,238,40);g.lineTo(238,44);g.quadraticCurveTo(120,56,0,44);g.closePath();g.fill();cur.restore()}
-  function layer(li,off){const draw=(b,al)=>{const t=tile(b,li);cur.globalAlpha=al;for(let x=-(off%W);x<Wl;x+=W)cur.drawImage(t,x,0,W,H)};
+  function layer(li,off){const draw=(b,al)=>{const t=tile(b,li);if(!t)return;const tw=t.width/2;cur.globalAlpha=al;for(let x=-(off%tw);x<Wl;x+=tw)cur.drawImage(t,x,0,tw,H)};
     if(s.blend<1&&s.old){draw(s.old,1);draw(s.biome,s.blend)}else draw(s.biome,1);cur.globalAlpha=1}
   function draw(){
     const cw=cv.clientWidth||400,ch=cv.clientHeight||210;dpr=Math.min(2.5,window.devicePixelRatio||1);
