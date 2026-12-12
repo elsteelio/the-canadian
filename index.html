@@ -12,14 +12,14 @@
 <style>
 :root{--bg:#ECEFFF;--card:#fff;--ink:#101433;--mut:#666C93;--line:#E3E7FB;--blue:#3B5BFF;--coral:#FF6A4D;--sun:#FFD84D;--mint:#B9F0D2;--lilac:#DCD3FF;--peach:#FFD9CC;--display:"Bricolage Grotesque","Inter",system-ui,sans-serif;--ui:"Inter",system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
-body{margin:0;color:var(--ink);font:400 15px/1.5 var(--ui);-webkit-font-smoothing:antialiased;padding:max(18px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom));background:var(--bg)}
+html{background:var(--bg);overflow-x:hidden}
+body{margin:0;overflow-x:hidden;width:100%;color:var(--ink);font:400 15px/1.5 var(--ui);-webkit-font-smoothing:antialiased;padding:max(18px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom));background:var(--bg)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.wrap{max-width:520px;margin:0 auto;display:grid;gap:14px}
+.wrap{max-width:520px;width:100%;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.wrap>*{min-width:0}
 .eyebrow{font:700 11px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 header{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0}
 .mark{font:800 24px/1 var(--display);letter-spacing:-.04em}.mark em{font-style:normal;color:var(--blue)}
@@ -169,16 +169,20 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 <script>
 const FEED='https://tsimobile.viarail.ca/data/allData.json';
 const PROXIES=[u=>'api/data',u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
-const R_VAN=[['Vancouver',49.273,-123.098],['Kamloops',50.70,-120.36],['Jasper',52.88,-118.08],['Edmonton',53.57,-113.45],['Saskatoon',52.12,-106.65],['Melville',50.93,-102.80],['Winnipeg',49.89,-97.14],['Sioux Lookout',50.10,-91.92],['Armstrong',50.30,-89.03],['Hornepayne',49.21,-84.78],['Capreol',46.71,-80.93],['Toronto',43.645,-79.38]];
+const R_VAN=[['Vancouver',49.273,-123.098],['Surrey',49.19,-122.85],['Mission',49.13,-122.30],['Hope',49.38,-121.44],['Lytton',50.23,-121.58],['Kamloops',50.70,-120.36],['Blue River',52.10,-119.29],['Jasper',52.88,-118.08],['Edmonton',53.57,-113.45],['Saskatoon',52.12,-106.65],['Melville',50.93,-102.80],['Winnipeg',49.89,-97.14],['Sioux Lookout',50.10,-91.92],['Armstrong',50.30,-89.03],['Hornepayne',49.21,-84.78],['Capreol',46.71,-80.93],['Toronto',43.645,-79.38]];
 const SHOW_VAN=['Vancouver','Kamloops','Jasper','Edmonton','Saskatoon','Winnipeg','Sioux Lookout','Hornepayne','Capreol','Toronto'];
 const SCEN_VAN=[
- [0.00,'Coast Mountains','Rainforest valleys and snow-capped peaks, green even in winter.'],
- [0.13,'Thompson Plateau','Dry, open ranchland and frozen lakes, with long views in every direction.'],
- [0.22,'The Canadian Rockies','The tallest peaks of the trip. Watch for elk and bighorn sheep near the tracks.'],
- [0.36,'The Prairies','Flat farmland, grain elevators marking each small town, and a sky that fills the window.'],
- [0.64,'Manitoba','Forest starts to take over from farmland, with the first of thousands of lakes. Winnipeg is the big city here.'],
- [0.72,'The Canadian Shield','Spruce, granite and lakes for hundreds of kilometres with almost no towns. On clear nights the northern lights are possible.'],
- [0.95,'Southern Ontario','Farms and suburbs, then the CN Tower appears on the skyline.']];
+ [0.000,'Metro Vancouver','Suburbs, shopping centres and townhouses, with the North Shore mountains on the horizon.'],
+ [0.012,'The Fraser Valley','Flat green farmland, barns and berry fields, with snowy peaks standing on both sides of the valley.'],
+ [0.034,'Fraser Canyon','The valley pinches into a steep, forested canyon above the river. Tunnels and cliff-side track.'],
+ [0.060,'Thompson Plateau','Dry, open ranchland and frozen lakes, with long views in every direction.'],
+ [0.095,'Columbia Mountains','Deep snow, tall cedar forest and the North Thompson River beside the track.'],
+ [0.150,'The Canadian Rockies','The tallest peaks of the trip. Watch for elk and bighorn sheep near the tracks.'],
+ [0.215,'Alberta Parkland','Rolling farmland and sweeping prairie sky, with the Rockies shrinking behind.'],
+ [0.300,'The Prairies','Flat farmland, grain elevators marking each small town, and a sky that fills the window.'],
+ [0.580,'Manitoba','Forest starts to take over from farmland, with the first of thousands of lakes. Winnipeg is the big city here.'],
+ [0.640,'The Canadian Shield','Spruce, granite and lakes for hundreds of kilometres with almost no towns. On clear nights the northern lights are possible.'],
+ [0.930,'Southern Ontario','Farms and suburbs, then the CN Tower appears on the skyline.']];
 const R_QC=[['Toronto',43.645,-79.381],['Oshawa',43.88,-78.86],['Belleville',44.17,-77.39],['Kingston',44.24,-76.51],['Brockville',44.59,-75.68],['Cornwall',45.02,-74.73],['Montréal',45.50,-73.57],['Drummondville',45.88,-72.48],['Québec City',46.82,-71.21]];
 const SHOW_QC=['Toronto','Kingston','Brockville','Montréal','Drummondville','Québec City'];
 const SCEN_QC=[
@@ -190,7 +194,7 @@ const SCEN_QC=[
  [0.75,'Quebec countryside','Flat farmland and villages with tall steeples on the way to the old capital.'],
  [0.95,'Québec City','The Château Frontenac comes into view above the river.']];
 const TRIPS={
- 2:{id:2,label:'To Toronto',sub:'Train 2 · Dec 11',short:'Train 2',from:'Vancouver',to:'Toronto',total:4466,R:R_VAN,show:SHOW_VAN,scen:SCEN_VAN,biomes:['coast','plateau','rockies','prairie','boreal','shield','farm'],match:(k,t)=>parseInt(k)===2},
+ 2:{id:2,label:'To Toronto',sub:'Train 2 · Dec 11',short:'Train 2',from:'Vancouver',to:'Toronto',total:4466,R:R_VAN,show:SHOW_VAN,scen:SCEN_VAN,biomes:['city','farm','coast','plateau','coast','rockies','prairie','prairie','boreal','shield','farm'],match:(k,t)=>parseInt(k)===2},
  3:{id:3,label:'To Québec City',sub:'Dec 18 · 11:30 AM',short:'Toronto → Québec',from:'Toronto',to:'Québec City',total:792,R:R_QC,show:SHOW_QC,scen:SCEN_QC,biomes:['toronto','farm','islands','valley','city','valley','qcity'],trains:[],
   match:(k,t)=>{if(TRIPS[3].trains.length)return TRIPS[3].trains.includes(parseInt(k));const f=String(t.from||'').toUpperCase(),d=t.times&&t.times[0],s=String(d?(d.scheduled||d.estimated||''):'');return f.includes('TORONTO')&&/(^|\D)11:30/.test(s)&&(!t.instance||String(t.instance).startsWith('2026-12-18'))}}};
 let R,SHOW,TOTAL,SCEN,T,cum,poly;
