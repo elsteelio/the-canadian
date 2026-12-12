@@ -215,7 +215,7 @@ let R,SHOW,TOTAL,SCEN,T,cum,poly;
 function applyTrip(id){T=TRIPS[id];R=T.R;SHOW=T.show;TOTAL=T.total;SCEN=T.scen;cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));poly=cum[cum.length-1]}
 const SKY={dawn:['#FFB48A','#FFE7C2','#C9A2E8','#9A86E0','#F4ECFF','#FFD27A',0],day:['#69B7FF','#DDF2FF','#9FB4F0','#6F88E4','#F7FAFF','#FFE98A',0],gold:['#FF8F5E','#FFD6A0','#B78AD8','#7E6BD0','#FFF3E6','#FFF3B0',0],night:['#0D1240','#3A3FA0','#3B3F9A','#2A2E7C','#DDE3FF','#F4F6FF',1]};
 const $=id=>document.getElementById(id);
-let sel=2,feed=null,demo=false,hist=[],t0=Date.now(),sceneKey='';
+let pickedKey=null,trailKey=null;let sel=2,feed=null,demo=false,hist=[],t0=Date.now(),sceneKey='';
 function hav(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
 const frac=n=>cum[R.findIndex(r=>r[0]===n)]/poly;
 function project(lat,lng){let best=1e9,f=0;for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];for(let s=0;s<=20;s++){const t=s/20,la=a[1]+(b[1]-a[1])*t,lo=a[2]+(b[2]-a[2])*t,d=hav(lat,lng,la,lo);if(d<best){best=d;f=(cum[i-1]+(cum[i]-cum[i-1])*t)/poly}}}return f}
@@ -230,9 +230,9 @@ async function load(){
   feed=null;demo=true;loaded=true}
 function pick(){
   if(!feed)return null;const c=[];
-  for(const k of Object.keys(feed)){const t=feed[k];if(!t||!T.match(k,t))continue;if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false)c.push(t)}
-  c.sort((a,b)=>String(b.instance||'').localeCompare(String(a.instance||''))||(a.pollMin||0)-(b.pollMin||0));
-  return c[0]||null}
+  for(const k of Object.keys(feed)){const t=feed[k];if(!t||!T.match(k,t))continue;if(t&&t.lat!=null&&t.lng!=null&&!t.arrived&&t.departed!==false)c.push({t,k})}
+  c.sort((a,b)=>String(b.t.instance||'').localeCompare(String(a.t.instance||''))||(a.t.pollMin||0)-(b.t.pollMin||0));
+  pickedKey=c[0]?c[0].k:null;return c[0]?c[0].t:null}
 function pending(){if(!feed)return null;for(const k of Object.keys(feed))if(feed[k]&&T.match(k,feed[k])&&!feed[k].arrived)return feed[k];return null}
 function demoTrain(){const e=(Date.now()-t0)/1000;let f=Math.min(1,0.28+e*0.00008);const [la,lo]=pointAt(f);return{lat:la,lng:lo,speed:Math.round(78+22*Math.sin(e/9)),times:[]}}
 function quip(v,wait){return wait?'Waiting to depart':v<5?'Stopped at a station':v<45?'Easing through town':v<85?'Cruising steadily':v<110?'Rolling at pace':'Faster than a highway'}
@@ -525,7 +525,7 @@ let map=null,trainMk=null,trailLine=null,routeLine=null,trail=[],follow=true,las
 function chips(){$('bFollow').classList.toggle('on',follow);$('bFollow').textContent=follow?'Following train':'Re-centre on train'}
 let routeGroup=null;
 function drawRoute(){if(!map)return;if(routeGroup)routeGroup.remove();routeGroup=L.layerGroup().addTo(map);
-  routeLine=L.polyline(R.map(r=>[r[1],r[2]]),{color:'#3B5BFF',weight:3,opacity:.55,dashArray:'1 8',lineCap:'round'}).addTo(routeGroup);
+  routeLine=L.polyline(R.map(r=>[r[1],r[2]]),{color:'#3B5BFF',weight:1,opacity:0,interactive:false}).addTo(routeGroup);
   const mid=Math.floor(R.length/2);
   R.forEach((r,i)=>{if(!SHOW.includes(r[0]))return;L.circleMarker([r[1],r[2]],{radius:5,color:'#3B5BFF',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip(r[0],{permanent:true,direction:'top',offset:[0,-5],className:'stl'+(i===0||i===R.length-1||i===mid?' key':'')}).addTo(routeGroup)})}
 function initMap(){
@@ -537,9 +537,10 @@ function initMap(){
   let si=0,sl=[];const setStyle=n=>{sl.forEach(l=>map.removeLayer(l));si=n;sl=STY[n][1]();sl.forEach(l=>l.addTo(map));$('bStyle').textContent='Style: '+STY[n][0];try{localStorage.mapStyle=n}catch(e){}};
   try{si=+localStorage.mapStyle||0}catch(e){}
   setStyle(si);$('bStyle').onclick=()=>setStyle((si+1)%STY.length);
+  L.tileLayer('https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,opacity:.85,attribution:'Rails © OpenRailwayMap',pane:'overlayPane'}).addTo(map);
   L.control.zoom({position:'bottomright'}).addTo(map);
   drawRoute();
-  trailLine=L.polyline([],{color:'#FF6A4D',weight:4,opacity:.95,lineCap:'round'}).addTo(map);
+  trailLine=L.polyline([],{color:'#FF6A4D',weight:5,opacity:.95,lineCap:'round',lineJoin:'round'}).addTo(map);
   trainMk=L.marker([R[0][1],R[0][2]],{icon:L.divIcon({className:'tmk',html:'<div class="pulse"></div><div class="dotm"></div><div class="lab">Train</div>',iconSize:[40,40],iconAnchor:[20,20]}),zIndexOffset:1000}).addTo(map);
   map.on('dragstart',()=>{follow=false;chips()});const lz=()=>$('map').classList.toggle('low',map.getZoom()<6);map.on('zoomend',lz);lz();
   $('bFollow').onclick=()=>{follow=true;chips();if(lastLL)map.setView(lastLL,Math.max(map.getZoom(),7),{animate:true})};
@@ -549,10 +550,11 @@ function initMap(){
 function mapUpdate(lat,lng,label,live){
   initMap();if(!map)return;const ll=[lat,lng],first=!lastLL;lastLL=ll;
   trainMk.setLatLng(ll);trainMk.getElement()&&(trainMk.getElement().querySelector('.lab').textContent=label);
+  if(live&&pickedKey&&trailKey!==pickedKey){const k=trailKey=pickedKey;fetch('api/trail?k='+encodeURIComponent(k)).then(r=>r.ok?r.json():[]).then(a=>{if(trailKey!==k||!Array.isArray(a)||!a.length)return;trail=a.concat(trail.filter(p=>!a.length||Math.abs(p[0]-a[a.length-1][0])+Math.abs(p[1]-a[a.length-1][1])>0.0008));trailLine.setLatLngs(trail)}).catch(()=>{})}
   if(live){const l=trail[trail.length-1];if(!l||Math.abs(l[0]-lat)+Math.abs(l[1]-lng)>0.0008){trail.push(ll);trailLine.setLatLngs(trail)}}
   if(first)map.setView(ll,7);else if(follow)map.panTo(ll,{animate:true})}
 async function tick(){await load();render()}
-function setTab(n){sel=n;applyTrip(n);$('b2').classList.toggle('on',n===2);$('b3').classList.toggle('on',n===3);if(map)drawRoute();trail=[];follow=true;lastLL=null;if(map){trailLine.setLatLngs([]);chips()}hist=[];render()}
+function setTab(n){sel=n;applyTrip(n);$('b2').classList.toggle('on',n===2);$('b3').classList.toggle('on',n===3);if(map)drawRoute();trail=[];trailKey=null;follow=true;lastLL=null;if(map){trailLine.setLatLngs([]);chips()}hist=[];render()}
 $('b2').onclick=()=>setTab(2);$('b3').onclick=()=>setTab(3);
 $('bStops').onclick=()=>{showAll=!showAll;stopsList(...stopsArgs)};
 setTab(2);tick();setInterval(tick,20000);setInterval(()=>{if(demo)render()},3000);

@@ -5,20 +5,46 @@ const page = path.join(__dirname, 'index.html');
 const port = process.env.PORT || 3000;
 const FEED = 'https://tsimobile.viarail.ca/data/allData.json';
 let cache = { t: 0, body: null };
+// Record the train's real positions so the map can draw the exact line it has travelled.
+const TRAILS = path.join(__dirname, 'trails.json');
+let trails = {};
+try { trails = JSON.parse(fs.readFileSync(TRAILS, 'utf8')); } catch (e) {}
+async function getFeed() {
+  if (!cache.body || Date.now() - cache.t > 10000) {
+    const r = await fetch(FEED, { headers: { 'User-Agent': 'the-canadian-tracker' } });
+    if (!r.ok) throw new Error('feed ' + r.status);
+    cache = { t: Date.now(), body: await r.text() };
+  }
+  return cache.body;
+}
+function record(body) {
+  let d; try { d = JSON.parse(body); } catch (e) { return; }
+  for (const k of Object.keys(d)) {
+    const t = d[k];
+    if (!t || t.lat == null || t.lng == null || t.arrived || t.departed === false) continue;
+    const a = trails[k] || (trails[k] = []), l = a[a.length - 1];
+    if (!l || Math.abs(l[0] - t.lat) + Math.abs(l[1] - t.lng) > 0.0008) a.push([+(+t.lat).toFixed(5), +(+t.lng).toFixed(5)]);
+  }
+}
+async function poll() { try { record(await getFeed()); } catch (e) {} }
+setInterval(poll, 15000); poll();
+setInterval(() => { try { fs.writeFileSync(TRAILS, JSON.stringify(trails)); } catch (e) {} }, 60000);
 http.createServer(async (req, res) => {
   if (req.url.startsWith('/api/data')) {
     try {
-      if (!cache.body || Date.now() - cache.t > 10000) {
-        const r = await fetch(FEED, { headers: { 'User-Agent': 'the-canadian-tracker' } });
-        if (!r.ok) throw new Error('feed ' + r.status);
-        cache = { t: Date.now(), body: await r.text() };
-      }
+      const body = await getFeed();
+      record(body);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-      return res.end(cache.body);
+      return res.end(body);
     } catch (e) {
       res.writeHead(502, { 'Content-Type': 'text/plain' });
       return res.end('feed unreachable: ' + e.message);
     }
+  }
+  if (req.url.startsWith('/api/trail')) {
+    const k = new URL(req.url, 'http://x').searchParams.get('k') || '';
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify(trails[k] || []));
   }
   if (req.url === '/healthz') { res.writeHead(200); return res.end('ok'); }
   fs.readFile(page, (err, data) => {
