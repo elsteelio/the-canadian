@@ -147,7 +147,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 
   <section class="card mapcard"><div class="hd"><div class="eyebrow">Live map</div><h2 id="mt2">Where the train is</h2></div>
     <div class="mapc" id="map"></div>
-    <div class="chips"><button class="chip on" id="bFollow">Following train</button><button class="chip" id="bRoute">Whole route</button><button class="chip" id="bPan" style="display:none">Pan map: off</button></div>
+    <div class="chips"><button class="chip on" id="bFollow">Following train</button><button class="chip" id="bRoute">Whole route</button><button class="chip" id="bStyle">Style: Light</button><button class="chip" id="bPan" style="display:none">Pan map: off</button></div>
   </section>
 
   <section class="card wx"><div class="eyebrow">Outside the window</div>
@@ -475,7 +475,7 @@ function render(){
   $('age').textContent=t.pollMin!=null?'Updated '+t.pollMin+' min ago':'';
   const z=zone(t.lng);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
   scenery(f0);mapUpdate(t.lat,t.lng,T.short+' · '+v+' km/h',!demo);updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
-  $('foot').textContent=(demo?'Demo mode: simulated train because the live feed could not be reached. ':'')+'Data from the VIA Rail train status feed (unofficial), Open-Meteo weather and OpenStreetMap. The dashed route is approximate. Speeds and times are approximate.'}
+  $('foot').textContent=(demo?'Demo mode: simulated train because the live feed could not be reached. ':'')+'Data from the VIA Rail train status feed (unofficial), Open-Meteo weather and Esri maps. The dashed route is approximate. Speeds and times are approximate.'}
 
 const WXN={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Heavy showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'};
 const SNOWY=[71,73,75,77,85,86],FOGGY=[45,48],WET=[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99];
@@ -532,7 +532,11 @@ function initMap(){
   if(map||!window.L)return;
   const mob=L.Browser.mobile;
   map=L.map('map',{zoomControl:false,dragging:!mob,scrollWheelZoom:false,tap:false,minZoom:3,maxZoom:12}).setView([51,-106],4);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
+  const ES='https://server.arcgisonline.com/ArcGIS/rest/services/',AT='Tiles © Esri',tl=(p,mz,o)=>L.tileLayer(ES+p+'/MapServer/tile/{z}/{y}/{x}',Object.assign({maxZoom:mz,attribution:AT},o||{}));
+  const STY=[['Light',()=>[tl('Canvas/World_Light_Gray_Base',16),tl('Canvas/World_Light_Gray_Reference',16,{pane:'shadowPane'})]],['Terrain',()=>[tl('World_Topo_Map',18)]],['Satellite',()=>[tl('World_Imagery',18),tl('Reference/World_Boundaries_and_Places',18,{pane:'shadowPane'})]]];
+  let si=0,sl=[];const setStyle=n=>{sl.forEach(l=>map.removeLayer(l));si=n;sl=STY[n][1]();sl.forEach(l=>l.addTo(map));$('bStyle').textContent='Style: '+STY[n][0];try{localStorage.mapStyle=n}catch(e){}};
+  try{si=+localStorage.mapStyle||0}catch(e){}
+  setStyle(si);$('bStyle').onclick=()=>setStyle((si+1)%STY.length);
   L.control.zoom({position:'bottomright'}).addTo(map);
   drawRoute();
   trailLine=L.polyline([],{color:'#FF6A4D',weight:4,opacity:.95,lineCap:'round'}).addTo(map);
