@@ -504,7 +504,21 @@ const Scn=(()=>{
   }
   function train(x0,y,t,v,C){const kind=(typeof T!=='undefined'&&T&&T.kind)||'canadian';
     if(Object.keys(SP).every(n=>SI[n].ok))trainArt(y,t,v,C,kind);else trainProc(x0,y,t,v,C)}
+  // ---- station artwork (Gemini): iconic buildings for named stops, three generic types for the rest ----
+  const STM={"vancouver":[322.0,75.5],"jasper":[310.0,100.5],"winnipeg":[285.5,102.6],"toronto":[297.8,52.6],"quebec":[296.0,133.8],"halifax":[286.2,94.5],"depot":[287.6,86.9],"heritage":[293.2,122.5],"modern":[286.5,73.0],"montreal":[255.8,156.5]},STI={},STC={};
+  Object.keys(STM).forEach(n=>{const im=new Image(),r=STI[n]={im,ok:false};im.onload=()=>{r.ok=true;if(RM)draw()};im.src='art/station-'+n+'.webp'});
+  function stTile(n,sky){const k=n+sky;if(STC[k])return STC[k];const im=STI[n].im,o=document.createElement('canvas');o.width=im.naturalWidth;o.height=im.naturalHeight;const g=o.getContext('2d');g.drawImage(im,0,0);
+    const tn=TT[sky];if(tn){g.globalCompositeOperation='source-atop';g.fillStyle=tn;g.fillRect(0,0,o.width,o.height)}return STC[k]=o}
+  function stationArt(x,name,C){const key=stationKey(name).replace('station-',''),r=STI[key];if(!r||!r.ok)return false;
+    const g=cur,m0=STM[key],y0=158,k=Math.min(1,(y0-8)/m0[1]),m=[m0[0]*k,m0[1]*k],cx=x+86,top=y0-m[1];
+    g.drawImage(stTile(key,s.sky),cx-m[0]/2,top,m[0],m[1]);
+    const fs=name.length>11?12:14;g.font='800 '+fs+'px "Bricolage Grotesque",Inter,system-ui,sans-serif';
+    const tw=g.measureText(name).width,sw=Math.max(96,tw+28),sy=Math.max(8,Math.min(106,top+m[1]*.42));
+    g.fillStyle='rgba(16,20,51,.9)';g.fillRect(cx-sw/2+3,sy+3,sw,28);
+    g.fillStyle='#3B5BFF';g.beginPath();g.roundRect?g.roundRect(cx-sw/2,sy,sw,28,7):g.rect(cx-sw/2,sy,sw,28);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();
+    g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(name,cx,sy+14);g.textAlign='left';g.textBaseline='alphabetic';return true}
   function station(x,name,C,t){
+    if(stationArt(x,name,C))return;
     const g=cur,bx=x,by=156;
     g.fillStyle=C.night?'#4A4F96':'#DCD5C6';g.fillRect(bx-24,166,220,10);g.fillStyle='#FFD84D';g.fillRect(bx-24,166,220,1.6);
     g.fillStyle=C.night?'#5A4370':'#B8553E';g.fillRect(bx,by-60,172,60);
@@ -545,7 +559,7 @@ const Scn=(()=>{
     if(C.night){c.fillStyle='#fff';for(let i=0;i<28;i++){const a=.4+.6*Math.abs(Math.sin(s.t*.8+i));c.globalAlpha=a*.9;c.fillRect((i*97.3)%Wl,(i*41.7)%110,1.4,1.4)}c.globalAlpha=1}
     c.fillStyle=p[5];c.beginPath();c.arc(Wl*.78,62,20,0,7);c.fill();
     layer(0,s.o[0]);if(s.lm){NW=true;try{s.lm.t==='cn'?cn(s.lm.x,150,C):chateau(s.lm.x,152,C)}finally{NW=false}}layer(1,s.o[1]);
-    if(s.station&&s.stationX>-260&&s.stationX<Wl+60)station(s.stationX,s.station,C,s.t);
+    if(s.station&&s.stationX>-340&&s.stationX<Wl+150)station(s.stationX,s.station,C,s.t);
     if(s.mode==='ship'){sea(C);ship((Wl-240)/2,GY-30,s.t,C)}else{c.fillStyle=C.gnd;c.fillRect(0,GY,Wl,H-GY);c.fillStyle='rgba(16,20,51,.07)';c.fillRect(0,GY+8,Wl,H);
     c.fillStyle='#9AA3CC';c.fillRect(0,GY-2,Wl,2.2);c.fillStyle=C.night?'#2A2E7C':'#B3BEE6';c.fillRect(0,GY+.5,Wl,6);
     c.fillStyle='#6E78AA';for(let x=-(s.o[3]%24);x<Wl;x+=24)c.fillRect(x,GY+2.5,11,3);
@@ -556,7 +570,7 @@ const Scn=(()=>{
     s.t+=dt;s.v+=(s.vT-s.v)*Math.min(1,dt*1.2);if(Math.abs(s.vT-s.v)<.05)s.v=s.vT;
     const K=1.9*s.v*dt;if(s.lm){s.lm.x-=K*.05;if(s.lm.x<-170)s.lm=null}s.o[0]+=K*.05;s.o[1]+=K*.2;s.o[2]+=K*.85;s.o[3]+=K;
     if(s.blend<1)s.blend=Math.min(1,s.blend+dt/1.6);
-    if(s.station){const tgt=(Wl-172)/2+4;if(!s.leaving){s.stationX+=(tgt-s.stationX)*Math.min(1,dt*2.2)}else{s.stationX-=K*.85;if(s.stationX<-270)s.station=null}}
+    if(s.station){const tgt=(Wl-172)/2+4;if(!s.leaving){s.stationX+=(tgt-s.stationX)*Math.min(1,dt*2.2)}else{s.stationX-=K*.85;if(s.stationX<-345)s.station=null}}
   }
   function frame(ts){const dt=Math.min(.05,((ts-last)/1000)||0);last=ts;step(dt);draw();raf=requestAnimationFrame(frame)}
   function start(){if(RM||raf)return;last=performance.now();raf=requestAnimationFrame(frame)}
@@ -629,6 +643,13 @@ const COMM={
 2:[['Vancouver','BC',49.273,-123.098],['New Westminster','BC',49.205,-122.911],['Langley','BC',49.10,-122.66],['Abbotsford','BC',49.05,-122.30],['Mission','BC',49.13,-122.31],['Agassiz','BC',49.24,-121.76],['Hope','BC',49.38,-121.44],['Yale','BC',49.56,-121.43],['Boston Bar','BC',49.86,-121.44],['Lytton','BC',50.23,-121.58],['Spences Bridge','BC',50.42,-121.33],['Ashcroft','BC',50.72,-121.28],['Kamloops','BC',50.70,-120.36],['Barriere','BC',51.18,-120.12],['Clearwater','BC',51.65,-120.04],['Blue River','BC',52.10,-119.29],['Valemount','BC',52.83,-119.26],['Jasper','AB',52.88,-118.08],['Hinton','AB',53.40,-117.58],['Edson','AB',53.58,-116.43],['Edmonton','AB',53.57,-113.45],['Viking','AB',53.10,-111.78],['Wainwright','AB',52.83,-110.86],['Biggar','SK',52.06,-107.99],['Saskatoon','SK',52.12,-106.65],['Watrous','SK',51.67,-105.47],['Wynyard','SK',51.78,-104.17],['Melville','SK',50.93,-102.80],['Rivers','MB',50.03,-100.24],['Portage la Prairie','MB',49.97,-98.29],['Winnipeg','MB',49.89,-97.14],['Redditt','ON',49.02,-94.55],['Sioux Lookout','ON',50.10,-91.92],['Savant Lake','ON',50.33,-90.68],['Armstrong','ON',50.30,-89.03],['Nakina','ON',50.17,-86.70],['Longlac','ON',49.78,-86.54],['Hornepayne','ON',49.21,-84.78],['Foleyet','ON',48.24,-82.43],['Capreol','ON',46.71,-80.93],['Parry Sound','ON',45.35,-80.04],['Washago','ON',44.76,-79.33],['Toronto','ON',43.645,-79.38]],
 3:[['Toronto','ON',43.645,-79.381],['Guildwood','ON',43.74,-79.19],['Oshawa','ON',43.88,-78.86],['Cobourg','ON',43.96,-78.17],['Belleville','ON',44.17,-77.39],['Kingston','ON',44.24,-76.51],['Brockville','ON',44.59,-75.68],['Cornwall','ON',45.02,-74.73],['Montréal','QC',45.50,-73.57],['Saint-Hyacinthe','QC',45.62,-72.96],['Drummondville','QC',45.88,-72.48],['Charny','QC',46.72,-71.27],['Québec City','QC',46.82,-71.21]],
 4:[['Sainte-Foy','QC',46.78,-71.29],['Charny','QC',46.72,-71.27],['Montmagny','QC',46.98,-70.55],['La Pocatière','QC',47.37,-70.04],['Saint-Pascal','QC',47.53,-69.80],['Rivière-du-Loup','QC',47.83,-69.54],['Mont-Joli','QC',48.59,-68.19],['Sayabec','QC',48.57,-67.68],['Amqui','QC',48.46,-67.43],['Causapscal','QC',48.35,-67.23],['Matapédia','QC',48.00,-66.97],['Campbellton','NB',48.00,-66.67],['Jacquet River','NB',47.91,-66.00],['Petit-Rocher','NB',47.78,-65.71],['Bathurst','NB',47.62,-65.65],['Miramichi','NB',47.03,-65.50],['Rogersville','NB',46.73,-65.43],['Moncton','NB',46.09,-64.78],['Sackville','NB',45.90,-64.37],['Amherst','NS',45.82,-64.20],['Truro','NS',45.36,-63.28],['Stewiacke','NS',45.14,-63.35],['Halifax','NS',44.64,-63.57]]};
+const SK_NAMED=[['vancouver','station-vancouver'],['jasper','station-jasper'],['winnipeg','station-winnipeg'],['toronto','station-toronto'],['montreal','station-montreal'],['quebec','station-quebec'],['halifax','station-halifax']],SK_MODERN=['edmonton','saskatoon','kingston','moncton','sainte-foy','sainte foy'];
+const normN=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function stationKey(name){const n=normN(name);
+  for(const [k,v] of SK_NAMED)if(n.includes(k))return v;
+  if(SK_MODERN.some(k=>n.includes(k)))return 'station-modern';
+  const c=(COMM[T.id]||[]).find(c=>{const m=normN(c[0]);return m===n||n.includes(m)});
+  const lng=c?c[3]:(T.id===2?-100:-70);return lng<-80?'station-depot':'station-heritage'}
 const COMMF={};
 function whereIs(t,p,v){
   const L=COMM[T.id]||[];
