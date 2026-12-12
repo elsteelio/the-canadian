@@ -56,7 +56,7 @@ http.createServer(async (req, res) => {
     const f = path.basename(decodeURIComponent(req.url.split('?')[0]));
     return fs.readFile(path.join(__dirname, 'art', f), (err, data) => {
       if (err) { res.writeHead(404); return res.end('not found'); }
-      res.writeHead(200, { 'Content-Type': f.endsWith('.webp') ? 'image/webp' : f.endsWith('.png') ? 'image/png' : 'application/octet-stream', 'Cache-Control': 'public, max-age=86400' });
+      res.writeHead(200, { 'Content-Type': f.endsWith('.webp') ? 'image/webp' : f.endsWith('.png') ? 'image/png' : f.endsWith('.jpg') ? 'image/jpeg' : 'application/octet-stream', 'Cache-Control': 'public, max-age=86400' });
       res.end(data);
     });
   }
@@ -69,7 +69,8 @@ http.createServer(async (req, res) => {
   fs.readFile(page, (err, data) => {
     if (err) { res.writeHead(500); return res.end('Page missing'); }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(data);
+    const origin = 'https://' + (req.headers['x-forwarded-host'] || req.headers.host || '');
+    res.end(data.toString().replace(/__ORIGIN__/g, origin));
   });
 }).listen(port, '0.0.0.0', () => console.log('Listening on ' + port));
 
