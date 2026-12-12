@@ -147,7 +147,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 
   <section class="card mapcard"><div class="hd"><div class="eyebrow">Live map</div><h2 id="mt2">Where the train is</h2></div>
     <div class="mapc" id="map"></div>
-    <div class="chips"><button class="chip on" id="bFollow">Following train</button><button class="chip" id="bRoute">Whole route</button><button class="chip" id="bStyle">Style: Light</button><button class="chip" id="bPan" style="display:none">Pan map: off</button></div>
+    <div class="chips"><button class="chip on" id="bFollow">Following train</button><button class="chip" id="bRoute">Whole route</button><button class="chip" id="bStyle">Style: Studio</button><button class="chip" id="bPan" style="display:none">Pan map: off</button></div>
   </section>
 
   <section class="card wx"><div class="eyebrow">Outside the window</div>
@@ -180,6 +180,9 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
   <footer id="foot"></footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/dist/leaflet-maplibre-gl.js"></script>
 <script>
 const FEED='https://tsimobile.viarail.ca/data/allData.json';
 const PROXIES=[u=>'api/data',u=>u,u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
@@ -537,9 +540,19 @@ function initMap(){
   const mob=L.Browser.mobile;
   map=L.map('map',{zoomControl:false,dragging:!mob,scrollWheelZoom:false,tap:false,minZoom:3,maxZoom:12}).setView([51,-106],4);
   const ES='https://server.arcgisonline.com/ArcGIS/rest/services/',AT='Tiles © Esri',tl=(p,mz,o)=>L.tileLayer(ES+p+'/MapServer/tile/{z}/{y}/{x}',Object.assign({maxZoom:mz,attribution:AT},o||{}));
-  const STY=[['Light',()=>[tl('Canvas/World_Light_Gray_Base',16),tl('Canvas/World_Light_Gray_Reference',16,{pane:'shadowPane'})]],['Terrain',()=>[tl('World_Topo_Map',18)]],['Satellite',()=>[tl('World_Imagery',18),tl('Reference/World_Boundaries_and_Places',18,{pane:'shadowPane'})]]];
-  let si=0,sl=[];const setStyle=n=>{sl.forEach(l=>map.removeLayer(l));si=n;sl=STY[n][1]();sl.forEach(l=>l.addTo(map));$('bStyle').textContent='Style: '+STY[n][0];try{localStorage.mapStyle=n}catch(e){}};
-  try{si=+localStorage.mapStyle||0}catch(e){}
+  const ofm=(name,tint)=>()=>{const g=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/'+name,attribution:'© OpenFreeMap © OpenMapTiles Data from OpenStreetMap'});
+    if(tint)g.getMaplibreMap().on('load',()=>{const m=g.getMaplibreMap();const P=(id,p,v)=>{try{m.setPaintProperty(id,p,v)}catch(e){}};
+      (m.getStyle().layers||[]).forEach(l=>{const id=l.id,t=l.type;
+        if(t==='background')P(id,'background-color','#EEF1FF');
+        else if(/water/i.test(id)&&t==='fill')P(id,'fill-color','#BCD0FF');
+        else if(/water/i.test(id)&&t==='line')P(id,'line-color','#BCD0FF');
+        else if(/park|wood|forest|grass|landcover|landuse_(res|school|hospital)/i.test(id)&&t==='fill')P(id,'fill-color',/res|school|hospital/i.test(id)?'#E6E9FA':'#D8F1E3');
+        else if(/boundary|admin/i.test(id)&&t==='line')P(id,'line-color','#9FA9DE');
+        else if(t==='symbol')P(id,'text-color','#3B4580')})});
+    return [g]};
+  const STY=(window.L&&L.maplibreGL?[['Studio',ofm('positron',true)],['Colour',ofm('liberty',false)]]:[]).concat([['Light',()=>[tl('Canvas/World_Light_Gray_Base',16),tl('Canvas/World_Light_Gray_Reference',16,{pane:'shadowPane'})]],['Terrain',()=>[tl('World_Topo_Map',18)]],['Satellite',()=>[tl('World_Imagery',18),tl('Reference/World_Boundaries_and_Places',18,{pane:'shadowPane'})]]]);
+  let si=0,sl=[];const setStyle=n=>{sl.forEach(l=>map.removeLayer(l));si=n;sl=STY[n][1]();sl.forEach(l=>l.addTo(map));$('bStyle').textContent='Style: '+STY[n][0];try{localStorage.mapStyle2=n}catch(e){}};
+  try{si=+localStorage.mapStyle2||0}catch(e){}
   setStyle(si);$('bStyle').onclick=()=>setStyle((si+1)%STY.length);
   L.control.zoom({position:'bottomright'}).addTo(map);
   drawRoute();
