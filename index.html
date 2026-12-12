@@ -126,7 +126,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 <div class="wrap">
   <header><div class="mark">The <em>Canadian</em></div><div class="live" id="live"><i></i><span id="badge">Connecting</span></div></header>
 
-  <div class="seg"><button id="b2" class="on"><small>Dec 11 · Train 2</small>To Toronto</button><button id="b3"><small>Dec 18 · 11:30</small>To Québec</button><button id="b4"><small>Dec 23–24 · Train 14</small>To Halifax</button></div>
+  <div class="seg"><button id="b2" class="on"><small>Dec 11 · Train 2</small>To Toronto</button><button id="b3"><small>Dec 18 · 11:30</small>To Québec</button><button id="b4"><small>Dec 24 · Train 14</small>To Halifax</button></div>
 
   <section class="card">
     <div class="scene">
@@ -229,7 +229,7 @@ const TRIPS={
     const leg1=f.includes('TORONTO')&&/(^|\D)11:30/.test(s);
     const leg2=/MONTR/.test(f)&&/QU.BEC|CHARNY|FOY/.test(ln)&&/T2[12]:/.test(ls);
     return leg1||leg2}},
- 4:{id:4,label:'To Halifax',sub:'Dec 23–24 · Train 14',short:'The Ocean',from:'Québec City',to:'Halifax',total:1105,board:[/FOY/,/CHARNY/,/QU.BEC/],sched:'22:12',R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['valley','islands','boreal','boreal','farm','farm'],trains:[14],match:(k,t)=>parseInt(k)===14&&/\(12-2[34]\)/.test(String(k))}};
+ 4:{id:4,label:'To Halifax',sub:'Dec 24 · Train 14',short:'The Ocean',from:'Québec City',to:'Halifax',total:1105,board:[/FOY/,/CHARNY/,/QU.BEC/],sched:'22:12',R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['valley','islands','boreal','boreal','farm','farm'],trains:[14],match:(k,t)=>parseInt(k)===14&&String(k).includes("(12-24)")}};
 let R,SHOW,TOTAL,SCEN,T,cum,poly;
 function applyTrip(id){T=TRIPS[id];R=T.R;SHOW=T.show;TOTAL=T.total;SCEN=T.scen;cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));poly=cum[cum.length-1]}
 const SKY={dawn:['#FFB48A','#FFE7C2','#C9A2E8','#9A86E0','#F4ECFF','#FFD27A',0],day:['#69B7FF','#DDF2FF','#9FB4F0','#6F88E4','#F7FAFF','#FFE98A',0],gold:['#FF8F5E','#FFD6A0','#B78AD8','#7E6BD0','#FFF3E6','#FFF3B0',0],night:['#0D1240','#3A3FA0','#3B3F9A','#2A2E7C','#DDE3FF','#F4F6FF',1]};
