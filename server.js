@@ -1,5 +1,6 @@
 const http = require('http');
 const route = require('./route');
+const notify = require('./notify');
 const fs = require('fs');
 const path = require('path');
 const page = path.join(__dirname, 'index.html');
@@ -27,10 +28,12 @@ function record(body) {
     if (!l || Math.abs(l[0] - t.lat) + Math.abs(l[1] - t.lng) > 0.0008) a.push([+(+t.lat).toFixed(5), +(+t.lng).toFixed(5)]);
   }
 }
-async function poll() { try { record(await getFeed()); } catch (e) {} }
+async function poll() { try { const b = await getFeed(); record(b); await notify.tick(b); } catch (e) { console.log('poll', e.message); } }
 setInterval(poll, 15000); poll();
 setInterval(() => { try { fs.writeFileSync(TRAILS, JSON.stringify(trails)); } catch (e) {} }, 60000);
 http.createServer(async (req, res) => {
+  if (await notify.handle(req, res)) return;
+  if (req.url.split('?')[0] === '/sw.js') { return fs.readFile(path.join(__dirname, 'sw.js'), (e, d) => { res.writeHead(e ? 404 : 200, { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }); res.end(d); }); }
   if (req.url.startsWith('/api/data')) {
     try {
       const body = await getFeed();

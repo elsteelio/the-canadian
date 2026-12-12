@@ -1,0 +1,117 @@
+// Stop alerts: watches the VIA feed, decides when something is worth telling people, and sends Web Push.
+// Payload-less push (no encryption needed): the service worker then fetches the waiting message.
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const DIR = process.env.DATA_DIR || __dirname;
+const SUBS = path.join(DIR, 'subs.json'), STATE = path.join(DIR, 'notify-state.json');
+// Signing key: generated on first start and kept on the server (never committed to the repo).
+let V; const VF = path.join(DIR, 'vapid.json');
+try { V = JSON.parse(fs.readFileSync(VF, 'utf8')); } catch (e) {
+  const j = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey.export({ format: 'jwk' });
+  V = { d: j.d, x: j.x, y: j.y }; try { fs.writeFileSync(VF, JSON.stringify(V)); } catch (e2) {}
+}
+const b64u = b => Buffer.from(b).toString('base64url');
+const PUBKEY = b64u(Buffer.concat([Buffer.from([4]), Buffer.from(V.x, 'base64url'), Buffer.from(V.y, 'base64url')]));
+const PRIV = crypto.createPrivateKey({ key: { kty: 'EC', crv: 'P-256', d: V.d, x: V.x, y: V.y }, format: 'jwk' });
+const load = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
+let subs = load(SUBS, {}), state = load(STATE, { done: {}, late: {} });
+const idOf = ep => crypto.createHash('sha1').update(ep).digest('hex').slice(0, 16);
+const saveSubs = () => { try { fs.writeFileSync(SUBS, JSON.stringify(subs)); } catch (e) {} };
+const saveState = () => { try { fs.writeFileSync(STATE, JSON.stringify(state)); } catch (e) {} };
+const queue = {}; // id -> [{title, body}]
+
+function jwt(aud) {
+  const h = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+  const p = b64u(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:trainwatch@users.noreply.github.com' }));
+  const sig = crypto.sign('sha256', Buffer.from(h + '.' + p), { key: PRIV, dsaEncoding: 'ieee-p1363' });
+  return h + '.' + p + '.' + b64u(sig);
+}
+async function push(id, msg) {
+  const s = subs[id]; if (!s) return;
+  (queue[id] = queue[id] || []).push(msg); if (queue[id].length > 8) queue[id].shift();
+  try {
+    const aud = new URL(s.endpoint).origin;
+    const r = await fetch(s.endpoint, { method: 'POST', headers: { Authorization: 'vapid t=' + jwt(aud) + ', k=' + PUBKEY, TTL: '3600', Urgency: 'high', 'Content-Length': '0' } });
+    if (r.status === 404 || r.status === 410) { delete subs[id]; saveSubs(); }
+    else if (!r.ok) console.log('push', r.status);
+  } catch (e) { console.log('push err', e.message); }
+}
+const broadcast = msg => Promise.all(Object.keys(subs).map(id => push(id, msg)));
+
+// ---- trips (mirrors the page) ----
+const onDate = (k, t, md) => { const ins = String(t && t.instance || ''), m = String(k).match(/\((\d\d-\d\d)\)/); if (ins) return ins.slice(5, 10) === md; if (m) return m[1] === md; return true; };
+const TRIPS = [
+  { id: 2, name: 'The Canadian', match: (k, t) => parseInt(k) === 2 && onDate(k, t, '12-11'), show: ['Vancouver', 'Kamloops', 'Jasper', 'Edmonton', 'Saskatoon', 'Winnipeg', 'Sioux Lookout', 'Hornepayne', 'Capreol', 'Toronto'] },
+  { id: 3, name: 'Toronto to Québec', match: (k, t) => { const n = parseInt(k); return (n === 664 || n === 28) && onDate(k, t, '12-18'); }, show: ['Toronto', 'Kingston', 'Montréal', 'Saint-Hyacinthe', 'Drummondville', 'Québec City'] },
+  { id: 4, name: 'The Ocean', match: (k, t) => parseInt(k) === 14 && onDate(k, t, '12-24'), show: ['Sainte-Foy', 'Rivière-du-Loup', 'Mont-Joli', 'Campbellton', 'Bathurst', 'Moncton', 'Truro', 'Halifax'] },
+];
+const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+const isMajor = (trip, name) => { const n = norm(name); return trip.show.some(s => { const m = norm(s); return n === m || n.startsWith(m) || m.startsWith(n); }); };
+function tzOff(ms, tz) { try { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms)), o = {}; p.forEach(x => o[x.type] = x.value); return Date.UTC(+o.year, o.month - 1, +o.day, +o.hour, +o.minute, +o.second) - ms; } catch (e) { return 0; } }
+function wallMs(s, tz) { if (typeof s !== 'string') return null; const m = s.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?/); if (!m) return null; const g = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)); let off = tzOff(g, tz); off = tzOff(g - off, tz); return g - off; }
+const hm = s => { const m = typeof s === 'string' && s.match(/T(\d\d:\d\d)/); return m ? m[1] : ''; };
+const dur = m => { m = Math.max(0, Math.round(m)); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m + ' min'; };
+const lateTxt = d => d == null ? '' : Math.abs(d) <= 2 ? 'On time.' : d > 0 ? 'Running ' + dur(d) + ' late.' : 'Running ' + dur(-d) + ' early.';
+
+function stopsOf(trip, t) {
+  return (t.times || []).map(e => {
+    const tz = e.tz || 'America/Toronto', a = e.arrival || {};
+    const saS = a.scheduled || e.scheduled, eaS = a.estimated || (typeof e.estimated === 'string' ? e.estimated : null);
+    const sa = wallMs(saS, tz), ea = wallMs(eaS, tz), arr = ea != null ? ea : sa;
+    const delay = (ea != null && sa != null) ? Math.round((ea - sa) / 60000) : (e.diffMin != null && !isNaN(+e.diffMin) ? +e.diffMin : null);
+    return { name: e.station || e.code || '', arr, hm: hm(eaS || saS), delay };
+  }).filter(s => s.name && s.arr != null);
+}
+let booted = false;
+function evaluate(feed, now) {
+  const out = [];
+  const fire = (key, msg, already) => { if (state.done[key]) return; state.done[key] = 1; if (!already) out.push(msg); };
+  for (const trip of TRIPS) {
+    for (const k of Object.keys(feed)) {
+      const t = feed[k]; if (!t || !trip.match(k, t) || t.departed === false) continue;
+      const st = stopsOf(trip, t).filter(s => isMajor(trip, s.name));
+      const last = st[st.length - 1];
+      st.forEach(s => {
+        const mins = (s.arr - now) / 60000, key = trip.id + '|' + norm(s.name) + '|';
+        const isLast = s === last && trip.id !== 3 || (trip.id === 3 && norm(s.name).startsWith('quebec'));
+        if (mins > 0 && mins <= 30) fire(key + 'near', { title: 'Approaching ' + s.name, body: trip.name + ': about ' + Math.max(1, Math.round(mins)) + ' min away, around ' + s.hm + ' local. ' + lateTxt(s.delay) }, !booted);
+        if (mins <= 0 && mins > -60) fire(key + 'arr', { title: isLast ? 'Arrived in ' + s.name + '!' : 'Arrived at ' + s.name, body: trip.name + (isLast ? ': the trip is complete.' : ' reached ' + s.name + ' around ' + s.hm + ' local. ' + lateTxt(s.delay)) }, !booted);
+        if (mins <= -60) state.done[key + 'near'] = state.done[key + 'arr'] = 1;
+      });
+      // running very late: tell people at each new full hour of delay
+      const nx = stopsOf(trip, t).find(s => s.arr > now - 5 * 60000);
+      if (nx && nx.delay >= 60 && !t.arrived) {
+        const b = Math.floor(nx.delay / 60), lk = trip.id + '|late';
+        if (!(state.late[lk] >= b)) { state.late[lk] = b; if (booted) out.push({ title: trip.name + ' is running late', body: 'About ' + dur(nx.delay) + ' behind schedule at ' + nx.name + '.' }); }
+      }
+    }
+  }
+  booted = true; saveState();
+  return out;
+}
+async function tick(feedText) {
+  let feed; try { feed = JSON.parse(feedText); } catch (e) { return; }
+  for (const m of evaluate(feed, Date.now())) await broadcast(m);
+}
+
+function readBody(req) { return new Promise(r => { let b = ''; req.on('data', c => { b += c; if (b.length > 8000) req.destroy(); }); req.on('end', () => { try { r(JSON.parse(b || '{}')); } catch (e) { r({}); } }); }); }
+// returns true if the request was handled
+async function handle(req, res) {
+  const u = req.url.split('?')[0], json = (c, o) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' }); res.end(JSON.stringify(o)); return true; };
+  if (!u.startsWith('/api/push/')) return false;
+  if (u === '/api/push/key') return json(200, { key: PUBKEY });
+  if (u === '/api/push/latest') {
+    const id = new URL(req.url, 'http://x').searchParams.get('id') || '', q = queue[id] || [];
+    return json(200, q.shift() || { title: 'Are We There Yet?', body: 'Train update. Open the app to see where they are.' });
+  }
+  if (req.method !== 'POST') return json(405, {});
+  const b = await readBody(req), ep = b.endpoint;
+  if (typeof ep !== 'string' || !/^https:\/\//.test(ep) || ep.length > 1000) return json(400, { error: 'bad endpoint' });
+  const id = idOf(ep);
+  if (u === '/api/push/subscribe') { const fresh = !subs[id]; subs[id] = { endpoint: ep, t: Date.now() }; saveSubs(); return json(200, { id, fresh }); }
+  if (u === '/api/push/unsubscribe') { delete subs[id]; delete queue[id]; saveSubs(); return json(200, { ok: true }); }
+  if (u === '/api/push/test') { if (!subs[id]) return json(404, {}); await push(id, { title: 'Alerts are on', body: "You'll get a heads-up about 30 minutes before each major stop." }); return json(200, { ok: true }); }
+  return json(404, {});
+}
+module.exports = { handle, tick, PUBKEY, count: () => Object.keys(subs).length, _evaluate: evaluate, _state: () => state };
