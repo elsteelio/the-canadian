@@ -97,6 +97,8 @@ header{display:flex;justify-content:space-between;align-items:center;padding:4px
 .wxg b{font:700 18px/1 var(--display);letter-spacing:-.02em}
 .wxs{margin-top:16px;font:600 13px/1.4 var(--ui);color:var(--mut)}
 .wxv{margin:12px 0 0;font:400 15px/1.55 var(--ui);color:var(--ink)}
+#stops.all{max-height:540px;overflow:auto;padding-right:6px}
+.dl{font-weight:700}.dl.late{color:#D9482B}.dl.early,.dl.ok{color:#0E9F66}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .tile{border-radius:28px;padding:18px 18px 20px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between}
 .tile .v{font:800 30px/1 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -145,6 +147,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
     <div class="eyebrow" id="jk">The journey</div>
     <h2 id="jt">Vancouver to Toronto</h2>
     <div id="stops"></div>
+    <button class="chip" id="bStops" style="margin-top:6px">Show all stops</button>
   </section>
 
   <div class="tiles">
@@ -383,16 +386,46 @@ function scene(lng,v){lastScene=[lng,v];const h=hourIn(zone(lng==null?-123:lng))
   $('snow').style.setProperty('--drift',(-20-Math.min(v,130)*1.3)+'px');
   document.querySelectorAll('#snow span').forEach((s,i)=>{s.style.animationDuration=(Math.max(1.6,6-v/30)+(i%5))+'s'})}
 function gauge(v){const g=$('gauge');if(!g.children.length)g.innerHTML='<i></i>'.repeat(14);[...g.children].forEach((e,i)=>{e.className=v>=i*10+4?(i>=11?'h':'a'):''})}
-function stopsList(p,t){
-  const order=SHOW,fr=order.map(n=>frac(n));
-  let nextIdx=fr.findIndex(f=>f>p+0.002);if(nextIdx<0)nextIdx=order.length-1;
-  $('stops').innerHTML=order.map((n,i)=>{
-    const last=i===order.length-1,past=fr[i]<=p+0.002,isNext=i===nextIdx&&!past;
-    const seg=last?0:Math.max(0,Math.min(1,(p-fr[i])/(fr[i+1]-fr[i])));
-    const here=!last&&p>=fr[i]&&p<fr[i+1];
-    const tm=timeOf(t,n),ts=tm?hhmm(tm.estimated||tm.eta||tm.scheduled):'';
-    return `<div class="stop ${past?'past':''} ${isNext?'next':''}"><div class="d"></div>${last?'':`<div class="c"><i style="height:${seg*100}%"></i>${here?`<b style="top:${seg*100}%"></b>`:''}</div>`}<div class="n">${n}</div><div class="m">${isNext?'Next stop':past?'Passed':'Ahead'}</div>${ts?`<div class="t">${ts}</div>`:''}</div>`}).join('');
-  return{order,fr,nextIdx}}
+function tzOff(ms,tz){try{const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(ms)),o={};p.forEach(x=>o[x.type]=x.value);return Date.UTC(+o.year,o.month-1,+o.day,+o.hour,+o.minute,+o.second)-Math.floor(ms/1000)*1000}catch(e){return 0}}
+function wallMs(s,tz){if(typeof s!=='string')return null;const m=s.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?/);if(!m)return null;const g=Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));let off=tzOff(g,tz);off=tzOff(g-off,tz);return g-off}
+const wallHM=s=>{const m=typeof s==='string'&&s.match(/T(\d\d:\d\d)/);return m?m[1]:''};
+const sameName=(a,b)=>{a=String(a).toLowerCase();b=String(b).toLowerCase();return a===b||a.startsWith(b)||b.startsWith(a)};
+function buildStops(t){
+  const times=t&&t.times&&t.times.length?t.times:null;
+  if(!times)return SHOW.map(n=>({name:n,frac:frac(n),fb:true}));
+  const st=times.map(e=>{const tz=e.tz||'America/Toronto',a=e.arrival||{},d=e.departure||{};
+    const saS=a.scheduled||e.scheduled,eaS=a.estimated||(typeof e.estimated==='string'?e.estimated:null)||(typeof e.eta==='string'?e.eta:null),sdS=d.scheduled,edS=d.estimated;
+    const sa=wallMs(saS,tz),ea=wallMs(eaS,tz),sd=wallMs(sdS,tz),ed=wallMs(edS,tz),arr=ea!=null?ea:sa,dep=ed!=null?ed:(sd!=null?sd:arr);
+    let delay=(ea!=null&&sa!=null)?Math.round((ea-sa)/60000):(e.diffMin!=null&&!isNaN(+e.diffMin)?+e.diffMin:null);
+    return{name:e.station||e.code||'Stop',code:e.code,tz,plat:e.platform,sa,ea,arr,dep,saH:wallHM(saS||sdS),eaH:wallHM(eaS),sdH:wallHM(sdS),delay,frac:null}});
+  // anchor known cities to the route, interpolate the rest by scheduled time
+  const anc=[];st.forEach((s,i)=>{const j=R.findIndex(r=>sameName(s.name,r[0]));if(j>=0)anc.push([i,frac(R[j][0])])});
+  if(!anc.length||anc[0][0]!==0)anc.unshift([0,0]);if(anc[anc.length-1][0]!==st.length-1)anc.push([st.length-1,1]);
+  const ok=[anc[0]];for(const a of anc.slice(1))if(a[1]>=ok[ok.length-1][1]&&a[0]>ok[ok.length-1][0])ok.push(a);
+  for(let k=0;k<ok.length-1;k++){const[i0,f0]=ok[k],[i1,f1]=ok[k+1];for(let i=i0;i<=i1;i++){const m0=st[i0].sa??st[i0].dep,m1=st[i1].sa??st[i1].dep,mi=st[i].sa??st[i].dep;
+    st[i].frac=(m0!=null&&m1!=null&&mi!=null&&m1>m0)?f0+(f1-f0)*Math.min(1,Math.max(0,(mi-m0)/(m1-m0))):f0+(f1-f0)*(i-i0)/Math.max(1,i1-i0)}}
+  return st}
+function nextIdx(st,p,now){
+  const timed=st.some(s=>s.ea!=null);
+  if(!st[0].fb&&timed){const i=st.findIndex(s=>(s.arr!=null?s.arr:s.dep)>now-30000);return i<0?st.length-1:i}
+  const i=st.findIndex(s=>s.frac>p+0.002);return i<0?st.length-1:i}
+const dlT=d=>d==null?'':Math.abs(d)<=1?'On time':d>0?d+' min late':Math.abs(d)+' min early',dlC=d=>d==null?'':Math.abs(d)<=1?'ok':d>0?'late':'early';
+let showAll=false,stopsArgs=[0,null,false];
+function stopsList(p,t,pend){
+  stopsArgs=[p,t,pend];const stops=buildStops(t),now=Date.now(),ni=pend?0:nextIdx(stops,p,now);
+  const from=showAll?0:Math.max(0,ni-1),to=showAll?stops.length:Math.min(stops.length,ni+6);
+  const rows=[];
+  for(let i=from;i<to;i++){const s=stops[i],nx=stops[i+1],last=i===stops.length-1,past=!pend&&i<ni,isNext=i===ni;
+    const seg=(last||pend)?0:Math.max(0,Math.min(1,(p-s.frac)/((nx.frac-s.frac)||1))),here=!last&&!pend&&p>=s.frac&&p<nx.frac;
+    let m;
+    if(s.fb)m=isNext?'Next stop':past?'Passed':'Ahead';
+    else if(pend&&i===0)m='Departs '+(s.sdH||s.saH);
+    else{const due=s.saH?'due '+s.saH:'';m=(isNext?'Next stop · ':past?'Passed · ':'')+due;if(s.delay!=null)m+=' · <span class="dl '+dlC(s.delay)+'">'+dlT(s.delay)+'</span>'}
+    const tm=s.fb?'':(s.eaH||s.saH||s.sdH);
+    rows.push(`<div class="stop ${past?'past':''} ${isNext&&!pend?'next':''}"><div class="d"></div>${last?'':`<div class="c"><i style="height:${seg*100}%"></i>${here?`<b style="top:${seg*100}%"></b>`:''}</div>`}<div class="n">${s.name}</div><div class="m">${m}</div>${tm?`<div class="t">${tm}</div>`:''}</div>`)}
+  $('stops').className=showAll?'all':'';$('stops').innerHTML=rows.join('');
+  $('bStops').textContent=showAll?'Show fewer stops':'Show all '+stops.length+' stops';$('bStops').style.display=stops.length>7?'':'none';
+  return{stops,ni,now}}
 function spark(){const w=300,h=64,n=hist.length;if(n<2){$('spark').innerHTML='<text x="0" y="36" style="fill:#666C93;font:12px Inter,sans-serif">Collecting readings, updated every 20 seconds.</text>';return}
   const mx=Math.max(120,...hist),l=hist.map((v,i)=>[(i/(n-1)*w).toFixed(1),(h-6-(v/mx)*(h-12)).toFixed(1)].join(',')).join(' ');
   $('spark').innerHTML=`<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B5BFF" stop-opacity=".3"/><stop offset="1" stop-color="#3B5BFF" stop-opacity="0"/></linearGradient></defs><polygon points="0,${h} ${l} ${w},${h}" fill="url(#sg)"/><polyline points="${l}" fill="none" stroke="#3B5BFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`}
@@ -403,19 +436,20 @@ function render(){
   $('jt').textContent=orig+' to '+dest;
   $('live').className='live '+(demo?'demo':(t?'on':''));$('badge').textContent=demo?'Demo':(t?'Live':'Not running');
   if(!t){const nd=pending(),d=nd&&nd.times&&nd.times[0];
-    $('tag').textContent=d?'Departs '+hhmm(d.scheduled||d.estimated):'Not yet departed';
-    $('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);Scn.set({v:0,biome:T.biomes[0],station:T.from});stopsList(0,nd);
-    $('dist').textContent='0 km';$('my').textContent=TOTAL.toLocaleString()+' km';$('togo').textContent='until '+dest;$('next').textContent=orig;$('eta').textContent=d?d.station+', local time':'';$('delay').textContent='—';$('age').textContent='';
+    $('tag').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon'):'Not yet departed';
+    $('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);Scn.set({v:0,biome:T.biomes[0],station:(nd&&nd.times&&nd.times[0]&&nd.times[0].station)||T.from});stopsList(0,nd,true);
+    $('dist').textContent='0 km';$('my').textContent=TOTAL.toLocaleString()+' km';$('togo').textContent='until '+dest;$('next').textContent=orig;$('eta').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon')+' local time':'';$('delay').textContent='—';$('age').textContent='';
     const z=zone(R[0][2]);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
     mapUpdate(R[0][1],R[0][2],'Waiting to depart',false);updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
   const f0=project(t.lat,t.lng),p=f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
   $('tag').textContent=(demo?'Demo · ':'')+T.short;
-  $('spd').textContent=v;$('quip').textContent=quip(v);gauge(v);scene(t.lng,v);{let bi=T.biomes[SCEN.indexOf(regionAt(f0))];if(T.id===2&&p>0.975)bi='toronto';let ns=null,nd2=1e9;SHOW.forEach(n=>{const d=Math.abs(frac(n)-p)*TOTAL;if(d<nd2){nd2=d;ns=n}});Scn.set({v,biome:bi,station:(v<8&&nd2<12)?ns:null})}
-  const st=stopsList(p,t);
+  $('spd').textContent=v;$('quip').textContent=quip(v);gauge(v);scene(t.lng,v);
+  const st=stopsList(p,t,false);
+  {let bi=T.biomes[SCEN.indexOf(regionAt(f0))];if(T.id===2&&p>0.975)bi='toronto';let ns=null,nd2=1e9;st.stops.forEach(s=>{const d=Math.abs(s.frac-p)*TOTAL;if(d<nd2){nd2=d;ns=s}});const near=ns&&v<8&&nd2<25&&(ns.fb||ns.arr==null||Math.abs(ns.arr-st.now)<25*60000);Scn.set({v,biome:bi,station:near?ns.name:null})}
   $('dist').textContent=km.toLocaleString()+' km';$('my').textContent=Math.max(0,TOTAL-km).toLocaleString()+' km';$('togo').textContent='until '+dest;
-  const nn=st.order[st.nextIdx],left=Math.max(0,Math.round((st.fr[st.nextIdx]-p)*TOTAL)),tm=timeOf(t,nn);
-  $('next').textContent=nn;$('eta').textContent=(left?left.toLocaleString()+' km away':'Arriving')+(tm&&(tm.estimated||tm.eta)?' · ETA '+hhmm(tm.estimated||tm.eta):'');
-  const dm=tm&&tm.diffMin!=null?tm.diffMin:null;$('delay').textContent=demo?'Demo data':dm==null?'Tracking':dm===0?'On time':Math.abs(dm)+' min '+(dm>0?'late':'early');
+  const ns2=st.stops[st.ni],left=Math.max(0,Math.round((ns2.frac-p)*TOTAL)),eta=ns2.fb?null:(ns2.arr!=null?(ns2.arr-st.now)/60000:null);
+  $('next').textContent=ns2.name;$('eta').textContent=eta!=null?(eta>1?'in '+dur(eta):'Arriving now')+' · '+(ns2.eaH||ns2.saH)+' local':(left?left.toLocaleString()+' km away':'Arriving');
+  $('delay').textContent=demo?'Demo data':ns2.delay==null?'Tracking':dlT(ns2.delay);
   $('age').textContent=t.pollMin!=null?'Updated '+t.pollMin+' min ago':'';
   const z=zone(t.lng);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
   scenery(f0);mapUpdate(t.lat,t.lng,T.short+' · '+v+' km/h',!demo);updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
@@ -490,6 +524,7 @@ function mapUpdate(lat,lng,label,live){
 async function tick(){await load();render()}
 function setTab(n){sel=n;applyTrip(n);$('b2').classList.toggle('on',n===2);$('b3').classList.toggle('on',n===3);if(map)drawRoute();trail=[];follow=true;lastLL=null;if(map){trailLine.setLatLngs([]);chips()}hist=[];render()}
 $('b2').onclick=()=>setTab(2);$('b3').onclick=()=>setTab(3);
+$('bStops').onclick=()=>{showAll=!showAll;stopsList(...stopsArgs)};
 setTab(2);tick();setInterval(tick,20000);setInterval(()=>{if(demo)render()},3000);
 </script>
 </body>
