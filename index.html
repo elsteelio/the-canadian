@@ -272,7 +272,7 @@ const Scn=(()=>{
   const dk=(a,t)=>mix(a,[8,10,40],t);
   function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
   function hash(s){let h=7;for(const ch of s)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0}
-  const wrap=(x,f)=>{f(x);f(x-W);f(x+W)};
+  let NW=false;const wrap=(x,f)=>{f(x);if(!NW){f(x-W);f(x+W)}};const LM={toronto:'cn',qcity:'chateau'};
   const cache={};
   let s={v:0,vT:0,biome:'prairie',old:null,blend:1,sky:'day',station:null,stationX:-999,leaving:false,o:[0,0,0,0],t:0};
   let Wl=400,raf=0,last=0,dpr=1;
@@ -324,7 +324,7 @@ const Scn=(()=>{
     farm:[(C,r)=>{line(158,3,[1,2],[0,2],C.far);house(90,160,C,C.far);house(300,160,C,C.far)},
           (C,r)=>{line(170,1.5,[2],[1],C.mid);barn(80,172,C);house(250,172,C);bare(170,172,26,C.tree2);bare(340,172,22,C.tree2);bare(210,172,18,C.tree2)},
           (C,r)=>{fence(208,C);pole(120,208,64,C);pole(320,208,64,C);wires(120,320,140,7,C);wires(320,520,140,7,C)}],
-    toronto:[(C,r)=>{rect(0,150,W,26,C.water);skyline(150,C,r,18,52,C.far,true);cn(250,150,C)},
+    toronto:[(C,r)=>{rect(0,150,W,26,C.water);skyline(150,C,r,18,52,C.far,true)},
              (C,r)=>{skyline(170,C,r,8,20,C.mid,true);for(let i=0;i<16;i++)pine(r()*W,174,14+r()*8,8,C.tree2,null)},
              (C,r)=>{pole(100,208,60,C);pole(300,208,60,C);wires(100,300,144,6,C);wires(300,500,144,6,C)}],
     sea:[(C,r)=>{line(152,3,[2],[0.4],C.far);line(160,2,[3],[1],C.mid)},
@@ -342,7 +342,7 @@ const Scn=(()=>{
     city:[(C,r)=>{line(150,5,[1],[0],C.far);skyline(158,C,r,20,86,C.farA?rgb(dk(C.farA,.25)):C.far,true)},
           (C,r)=>{skyline(172,C,r,8,24,C.tree,true)},
           (C,r)=>{lamp(80,208,C);lamp(280,208,C);pole(180,208,60,C);wires(180,580,146,7,C)}],
-    qcity:[(C,r)=>{line(150,4,[1],[0.5],C.rock);chateau(200,152,C);skyline(150,C,r,4,12,C.far,true)},
+    qcity:[(C,r)=>{line(150,4,[1],[0.5],C.rock);skyline(150,C,r,4,12,C.far,true)},
            (C,r)=>{for(let i=0;i<12;i++)house(i*34+r()*6,172,C,r()>.5?C.wall:C.red)},
            (C,r)=>{lamp(70,208,C);lamp(250,208,C);lamp(360,208,C)}]
   };
@@ -408,7 +408,7 @@ const Scn=(()=>{
     const gr=c.createLinearGradient(0,0,0,GY);gr.addColorStop(0,p[0]);gr.addColorStop(1,p[1]);c.fillStyle=gr;c.fillRect(0,0,Wl,H);
     if(C.night){c.fillStyle='#fff';for(let i=0;i<28;i++){const a=.4+.6*Math.abs(Math.sin(s.t*.8+i));c.globalAlpha=a*.9;c.fillRect((i*97.3)%Wl,(i*41.7)%110,1.4,1.4)}c.globalAlpha=1}
     c.fillStyle=p[5];c.beginPath();c.arc(Wl*.78,62,20,0,7);c.fill();
-    layer(0,s.o[0]);layer(1,s.o[1]);
+    layer(0,s.o[0]);if(s.lm){NW=true;try{s.lm.t==='cn'?cn(s.lm.x,150,C):chateau(s.lm.x,152,C)}finally{NW=false}}layer(1,s.o[1]);
     if(s.station&&s.stationX>-260&&s.stationX<Wl+60)station(s.stationX,s.station,C,s.t);
     if(s.mode==='ship'){sea(C);ship((Wl-240)/2,GY-30,s.t,C)}else{c.fillStyle=C.gnd;c.fillRect(0,GY,Wl,H-GY);c.fillStyle='rgba(16,20,51,.07)';c.fillRect(0,GY+8,Wl,H);
     c.fillStyle='#9AA3CC';c.fillRect(0,GY-2,Wl,2.2);c.fillStyle=C.night?'#2A2E7C':'#B3BEE6';c.fillRect(0,GY+.5,Wl,6);
@@ -418,7 +418,7 @@ const Scn=(()=>{
   }
   function step(dt){
     s.t+=dt;s.v+=(s.vT-s.v)*Math.min(1,dt*1.2);if(Math.abs(s.vT-s.v)<.05)s.v=s.vT;
-    const K=1.9*s.v*dt;s.o[0]+=K*.05;s.o[1]+=K*.2;s.o[2]+=K*.85;s.o[3]+=K;
+    const K=1.9*s.v*dt;if(s.lm){s.lm.x-=K*.05;if(s.lm.x<-170)s.lm=null}s.o[0]+=K*.05;s.o[1]+=K*.2;s.o[2]+=K*.85;s.o[3]+=K;
     if(s.blend<1)s.blend=Math.min(1,s.blend+dt/1.6);
     if(s.station){const tgt=(Wl-172)/2+4;if(!s.leaving){s.stationX+=(tgt-s.stationX)*Math.min(1,dt*2.2)}else{s.stationX-=K*.85;if(s.stationX<-270)s.station=null}}
   }
@@ -430,8 +430,8 @@ const Scn=(()=>{
     setSky(k){if(k!==s.sky){s.sky=k;if(RM)draw()}},
     set(o){
       s.vT=RM?0:o.v;s.mode=o.mode==='ship'?'ship':'train';
-      if(!s.init){s.init=true;s.biome=o.biome;s.old=null;s.blend=1}
-      if(o.biome&&o.biome!==s.biome){s.old=s.biome;s.biome=o.biome;s.blend=RM?1:0}
+      if(!s.init){s.init=true;s.biome=o.biome;s.old=null;s.blend=1;if(LM[o.biome])s.lm={t:LM[o.biome],x:Wl*.62}}
+      if(o.biome&&o.biome!==s.biome){s.old=s.biome;s.biome=o.biome;s.blend=RM?1:0;if(LM[o.biome])s.lm={t:LM[o.biome],x:(o.v<1||RM)?Wl*.62:Wl+140}}
       if(o.station){if(!s.station||s.station!==o.station||s.leaving){const fresh=!s.station||s.leaving;s.station=o.station;s.leaving=false;if(fresh){s.stationX=(o.v<1||RM)?(Wl-172)/2+4:Wl+240}}}
       else if(s.station&&!s.leaving){s.leaving=true}
       if(RM)draw();else start()},
