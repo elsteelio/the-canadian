@@ -10,74 +10,84 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BASE_URL: https://api.godaddy.com
-  # The app's id. If your app's id differs from its name, set a repository variable called GODADDY_APP_ID.
-  APP_ID: ${{ vars.GODADDY_APP_ID || 'train-tracker' }}
+  BASE_URL: https://api.godaddy.com/v1/hosting
+  APP_NAME: train-tracker
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      GODADDY_PAT: ${{ secrets.GODADDY_PAT || secrets.GODADDY_API_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Zip the app
-        run: zip -r app.zip . -x '.git/*' '.github/*' 'node_modules/*' 'trails.json' 'routes.json' 'app.zip'
-
       - name: Check the access token is set
-        env:
-          GODADDY_PAT: ${{ secrets.GODADDY_PAT || secrets.GODADDY_API_KEY }}
         run: |
-          [ -n "$GODADDY_PAT" ] || { echo "::error::The GitHub secret GODADDY_PAT is missing or empty. Add it under Settings > Secrets and variables > Actions."; exit 1; }
+          [ -n "$GODADDY_PAT" ] || { echo "::error::The GitHub secret GODADDY_PAT is missing or empty."; exit 1; }
 
-      - name: Diagnostics - list apps visible to this token
-        continue-on-error: true
-        env:
-          GODADDY_PAT: ${{ secrets.GODADDY_PAT || secrets.GODADDY_API_KEY }}
-        run: |
-          for u in "$BASE_URL/v1/hosting/apps" "$BASE_URL/v1/hosting/apps/$APP_ID"; do
-            echo "GET $u"
-            curl -sS -i "$u" -H "Authorization: Bearer $GODADDY_PAT" | head -c 1500
-            echo
-          done
-
-      - name: Upload source to the preview copy
-        id: upload
-        env:
-          GODADDY_PAT: ${{ secrets.GODADDY_PAT || secrets.GODADDY_API_KEY }}
+      - name: Find the app id
+        id: app
         run: |
           set -euo pipefail
-          out=$(curl -sS -w '\nHTTP_STATUS:%{http_code}' -X POST "$BASE_URL/v1/hosting/apps/$APP_ID/imports" \
-            -H "Authorization: Bearer $GODADDY_PAT" -F "file=@app.zip")
-          echo "$out"
-          resp=$(echo "$out" | sed '/^HTTP_STATUS:/d')
+          if [ -n "${{ vars.GODADDY_APP_ID }}" ]; then echo "id=${{ vars.GODADDY_APP_ID }}" >> "$GITHUB_OUTPUT"; exit 0; fi
+          out=$(curl -sS -w '\nHTTP_STATUS:%{http_code}' "$BASE_URL/apps?appType=NODEJS&pageSize=100" -H "Authorization: Bearer $GODADDY_PAT")
+          code=$(echo "$out" | sed -n 's/^HTTP_STATUS://p'); body=$(echo "$out" | sed '/^HTTP_STATUS:/d')
+          echo "list apps -> HTTP $code"
+          echo "$body" | jq -r '.. | objects | select(has("id") and has("name")) | "\(.id)  \(.name)"' 2>/dev/null || echo "$body" | head -c 800
+          id=$(echo "$body" | jq -r --arg n "$APP_NAME" '.. | objects | select(has("id") and has("name")) | select(.name==$n) | .id' 2>/dev/null | head -1)
+          if [ -z "$id" ]; then
+            n=$(echo "$body" | jq -r '[.. | objects | select(has("id") and has("name"))] | length' 2>/dev/null || echo 0)
+            if [ "$n" = "1" ]; then id=$(echo "$body" | jq -r '.. | objects | select(has("id") and has("name")) | .id' | head -1); fi
+          fi
+          [ -n "$id" ] || { echo "::error::No app named $APP_NAME found. Set a repository variable GODADDY_APP_ID to the id printed above."; exit 1; }
+          echo "app id: $id"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Import source (GitHub first, zip as fallback)
+        env:
+          APP_ID: ${{ steps.app.outputs.id }}
+        run: |
+          set -uo pipefail
+          out=$(curl -sS -w '\nHTTP_STATUS:%{http_code}' -X POST "$BASE_URL/apps/$APP_ID/imports" \
+            -H "Authorization: Bearer $GODADDY_PAT" -H "Content-Type: application/json" \
+            -d "{\"repositoryFullName\":\"${{ github.repository }}\",\"branch\":\"main\"}")
+          code=$(echo "$out" | sed -n 's/^HTTP_STATUS://p'); resp=$(echo "$out" | sed '/^HTTP_STATUS:/d')
+          echo "github import -> HTTP $code"; echo "$resp" | head -c 800; echo
+          if [ "${code:0:1}" != "2" ]; then
+            echo "GitHub import was refused, trying a zip upload instead"
+            zip -qr app.zip . -x '.git/*' '.github/*' 'node_modules/*' 'trails.json' 'routes.json' 'app.zip'
+            out=$(curl -sS -w '\nHTTP_STATUS:%{http_code}' -X POST "$BASE_URL/apps/$APP_ID/imports" -H "Authorization: Bearer $GODADDY_PAT" -F "file=@app.zip")
+            code=$(echo "$out" | sed -n 's/^HTTP_STATUS://p'); resp=$(echo "$out" | sed '/^HTTP_STATUS:/d')
+            echo "zip import -> HTTP $code"; echo "$resp" | head -c 800; echo
+            [ "${code:0:1}" = "2" ] || { echo "::error::Both imports were refused."; exit 1; }
+          fi
           id=$(echo "$resp" | jq -r '.id // .importId // .job.id // empty')
-          [ -n "$id" ] || { echo "No import id returned"; exit 1; }
+          if [ -z "$id" ]; then echo "No import id in the reply; not waiting."; exit 0; fi
           for i in $(seq 1 60); do
-            s=$(curl -sS "$BASE_URL/v1/hosting/apps/$APP_ID/imports/$id" -H "Authorization: Bearer $GODADDY_PAT" | jq -r '.status // .job.status // empty')
+            s=$(curl -sS "$BASE_URL/apps/$APP_ID/imports/$id" -H "Authorization: Bearer $GODADDY_PAT" | jq -r '.status // .job.status // empty')
             echo "import: $s"
             [ "$s" = "COMPLETED" ] && exit 0
-            [ "$s" = "FAILED" ] && exit 1
+            [ "$s" = "FAILED" ] && { echo "::error::Import failed"; exit 1; }
             sleep 5
           done
-          echo "Timed out waiting for the import"; exit 1
+          echo "::error::Timed out waiting for the import"; exit 1
 
       - name: Publish to the live copy (only if GODADDY_PUBLISH is true)
         if: ${{ vars.GODADDY_PUBLISH == 'true' }}
         env:
-          GODADDY_PAT: ${{ secrets.GODADDY_PAT || secrets.GODADDY_API_KEY }}
+          APP_ID: ${{ steps.app.outputs.id }}
         run: |
           set -euo pipefail
-          resp=$(curl -sS -X POST "$BASE_URL/v1/hosting/apps/$APP_ID/deployments" \
-            -H "Authorization: Bearer $GODADDY_PAT" -H "Content-Type: application/json" -d '{}')
-          echo "$resp"
+          resp=$(curl -sS -X POST "$BASE_URL/apps/$APP_ID/deployments" -H "Authorization: Bearer $GODADDY_PAT" -H "Content-Type: application/json" -d '{}')
+          echo "$resp" | head -c 800; echo
           id=$(echo "$resp" | jq -r '.id // .deploymentId // .deployment.id // empty')
-          [ -n "$id" ] || { echo "No deployment id returned"; exit 1; }
+          [ -n "$id" ] || { echo "::error::No deployment id returned"; exit 1; }
           for i in $(seq 1 90); do
-            s=$(curl -sS "$BASE_URL/v1/hosting/apps/$APP_ID/deployments/$id" -H "Authorization: Bearer $GODADDY_PAT" | jq -r '.status // empty')
+            s=$(curl -sS "$BASE_URL/apps/$APP_ID/deployments/$id" -H "Authorization: Bearer $GODADDY_PAT" | jq -r '.status // empty')
             echo "deployment: $s"
             [ "$s" = "COMPLETED" ] && exit 0
             [ "$s" = "FAILED" ] && exit 1
             sleep 10
           done
-          echo "Timed out waiting for the deployment"; exit 1
+          exit 1
