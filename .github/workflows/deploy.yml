@@ -73,8 +73,8 @@ jobs:
           done
           echo "::error::Timed out waiting for the import"; exit 1
 
-      - name: Publish to the live copy (only if GODADDY_PUBLISH is true)
-        if: ${{ vars.GODADDY_PUBLISH == 'true' }}
+      - name: Publish to the live copy (skip only if GODADDY_PUBLISH is false)
+        if: ${{ vars.GODADDY_PUBLISH != 'false' }}
         env:
           APP_ID: ${{ steps.app.outputs.id }}
         run: |
