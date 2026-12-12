@@ -224,7 +224,13 @@ const SCEN_OC=[
 const TRIPS={
  2:{id:2,label:'To Toronto',sub:'Train 2 · Dec 11',short:'Train 2',from:'Vancouver',to:'Toronto',total:4466,R:R_VAN,show:SHOW_VAN,scen:SCEN_VAN,biomes:['city','farm','coast','plateau','coast','rockies','prairie','prairie','boreal','shield','farm'],match:(k,t)=>parseInt(k)===2},
  3:{id:3,label:'To Québec City',sub:'Dec 18 · 11:30 AM',short:'Toronto → Québec',from:'Toronto',to:'Québec City',total:792,R:R_QC,show:SHOW_QC,scen:SCEN_QC,biomes:['toronto','farm','islands','valley','city','valley','qcity'],trains:[],
-  match:(k,t)=>{if(TRIPS[3].trains.length)return TRIPS[3].trains.includes(parseInt(k));const f=String(t.from||'').toUpperCase(),d=t.times&&t.times[0],s=String(d?(d.scheduled||d.estimated||''):'');return f.includes('TORONTO')&&/(^|\D)11:30/.test(s)&&(!t.instance||String(t.instance).startsWith('2026-12-18'))}},
+  match:(k,t)=>{if(TRIPS[3].trains.length)return TRIPS[3].trains.includes(parseInt(k));
+    if(t.instance&&!String(t.instance).startsWith('2026-12-18'))return false;
+    const f=String(t.from||'').toUpperCase(),a=t.times||[],d=a[0],l=a[a.length-1],s=String(d?(d.departure&&d.departure.scheduled)||d.scheduled||d.estimated||'':''),
+      ls=String(l?(l.arrival&&l.arrival.scheduled)||l.scheduled||l.estimated||'':''),ln=String(l&&l.station||t.to||'').toUpperCase();
+    const leg1=f.includes('TORONTO')&&/(^|\D)11:30/.test(s);
+    const leg2=/MONTR/.test(f)&&/QU.BEC|CHARNY|FOY/.test(ln)&&/T2[12]:/.test(ls);
+    return leg1||leg2}},
  4:{id:4,label:'To Halifax',sub:'Dec 23 · Train 14',short:'The Ocean',from:'Montréal',to:'Halifax',total:1346,R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['city','farm','valley','islands','valley','boreal','boreal','farm'],trains:[14],match:(k,t)=>parseInt(k)===14&&String(k).includes('(12-23)')}};
 let R,SHOW,TOTAL,SCEN,T,cum,poly;
 function applyTrip(id){T=TRIPS[id];R=T.R;SHOW=T.show;TOTAL=T.total;SCEN=T.scen;cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));poly=cum[cum.length-1]}
