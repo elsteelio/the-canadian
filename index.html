@@ -729,7 +729,7 @@ function paintWx(){
   {const wet=WET.includes(code),snowy=SNOWY.includes(code),fog=FOGGY.includes(code),cf=Math.max(0,Math.min(1,cloud/100));
    const cs=$('clouds');cs.classList.toggle('night',ph==='night');cs.classList.toggle('dark',wet||snowy||cloud>80);
    cs.style.opacity=fog?0:Math.min(1,cf*1.15);
-   $('haze').style.opacity=fog?.85:(wet||snowy)?.4:cloud>80?.3:cloud>60?.15:0;
+   $('haze').style.opacity=fog?.4:(wet||snowy)?.2:cloud>80?.16:cloud>60?.08:0;
    $('rain').style.opacity=wet?1:0;$('snow').style.opacity=snowy?1:0}
   if(skyOv!==ph){skyOv=ph;sceneKey='';scene(lastScene[0],lastScene[1])}}
 
