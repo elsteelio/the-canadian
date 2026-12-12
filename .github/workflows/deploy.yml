@@ -24,6 +24,12 @@ jobs:
       - name: Zip the app
         run: zip -r app.zip . -x '.git/*' '.github/*' 'node_modules/*' 'trails.json' 'routes.json' 'app.zip'
 
+      - name: Check the access token is set
+        env:
+          GODADDY_PAT: ${{ secrets.GODADDY_PAT }}
+        run: |
+          [ -n "$GODADDY_PAT" ] || { echo "::error::The GitHub secret GODADDY_PAT is missing or empty. Add it under Settings > Secrets and variables > Actions."; exit 1; }
+
       - name: Upload source to the preview copy
         id: upload
         env:
