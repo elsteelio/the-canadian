@@ -127,7 +127,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 <div class="wrap">
   <header><div class="mark">Coast <em>to Coast</em></div><div class="live" id="live"><i></i><span id="badge">Connecting</span></div></header>
 
-  <div class="seg"><button id="b2" class="on"><small>Dec 11 · Train 2</small>To Toronto</button><button id="b3"><small>Dec 18 · 664 + 28</small>To Québec</button><button id="b4"><small>Dec 24 · Train 14</small>To Halifax</button></div>
+  <div class="seg"><button id="b2" class="on"><small>Dec 11</small>To Toronto</button><button id="b3"><small>Dec 18</small>To Québec</button><button id="b4"><small>Dec 24</small>To Halifax</button></div>
 
   <section class="card">
     <div class="scene">
@@ -179,7 +179,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 
   <section class="card sc"><div class="eyebrow">Speed over time</div><svg id="spark" viewBox="0 0 300 64"></svg></section>
 
-  <footer id="foot"><div style="margin-top:6px;opacity:.7">Coast to Coast · Vancouver to Halifax by rail</div></footer>
+  <footer id="foot"><div style="margin-top:6px;opacity:.7">Coast to Coast: Vancouver to Halifax by rail</div></footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
@@ -228,11 +228,13 @@ const SCEN_OC=[
  [0.762,'Moncton and the Tantramar','Big skies and flat marshland around Moncton, with the world\'s highest tides in the Bay of Fundy nearby.'],
  [0.912,'Nova Scotia','Past Truro and through rolling hills and farmland toward the coast.'],
  [0.955,'Halifax','Downtown Halifax rises above the harbour, with Citadel Hill, the ferry and the big suspension bridge.']];
+/* A run belongs to a trip only if it left on the trip's own date. VIA keys a train as '2 (12-11)' when two runs are listed, or just '2' when there is one, so the instance field decides when present. */
+function onDate(k,t,md){const ins=String(t&&t.instance||''),m=String(k).match(/\((\d\d-\d\d)\)/);if(ins)return ins.slice(5,10)===md;if(m)return m[1]===md;return true}
 const TRIPS={
- 2:{id:2,kind:'canadian',label:'To Toronto',sub:'Train 2 · Dec 11',short:'Train 2',from:'Vancouver',to:'Toronto',total:4466,R:R_VAN,show:SHOW_VAN,scen:SCEN_VAN,biomes:['city','farm','coast','plateau','coast','rockies','jasper','rockies','prairie','edmonton','prairie','prairie','saskatoon','prairie','winnipeg','boreal','shield','farm'],match:(k,t)=>parseInt(k)===2},
- 3:{id:3,kind:'corridor',label:'To Québec City',sub:'Dec 18 · Trains 664 + 28',short:'Toronto → Québec',from:'Toronto',to:'Québec City',total:792,R:R_QC,show:SHOW_QC,scen:SCEN_QC,biomes:['toronto','farm','kingston','villages','montreal','villages','qcity'],trains:[664,28],
-  match:(k,t)=>{const n=parseInt(k);return (n===664||n===28)&&(String(k).includes('(12-18)')||String(t&&t.instance||'').startsWith('2026-12-18'))}},
- 4:{id:4,kind:'ocean',label:'To Halifax',sub:'Dec 24 · Train 14',short:'The Ocean',from:'Québec City',to:'Halifax',total:1105,board:[/FOY/,/CHARNY/,/QU.BEC/],sched:'22:12',R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['qcity','villages','matapedia','nbcoast','moncton','maritimes','halifax'],trains:[14],match:(k,t)=>parseInt(k)===14&&String(k).includes("(12-24)")}};
+ 2:{id:2,kind:'canadian',label:'To Toronto',sub:'Train 2, Dec 11',short:'Train 2',from:'Vancouver',to:'Toronto',total:4466,R:R_VAN,show:SHOW_VAN,scen:SCEN_VAN,biomes:['city','farm','coast','plateau','coast','rockies','jasper','rockies','prairie','edmonton','prairie','prairie','saskatoon','prairie','winnipeg','boreal','shield','farm'],match:(k,t)=>parseInt(k)===2&&onDate(k,t,'12-11')},
+ 3:{id:3,kind:'corridor',label:'To Québec City',sub:'Dec 18, Trains 664 and 28',short:'Toronto → Québec',from:'Toronto',to:'Québec City',total:792,R:R_QC,show:SHOW_QC,scen:SCEN_QC,biomes:['toronto','farm','kingston','villages','montreal','villages','qcity'],trains:[664,28],
+  match:(k,t)=>{const n=parseInt(k);return (n===664||n===28)&&onDate(k,t,'12-18')}},
+ 4:{id:4,kind:'ocean',label:'To Halifax',sub:'Dec 24, Train 14',short:'The Ocean',from:'Québec City',to:'Halifax',total:1105,board:[/FOY/,/CHARNY/,/QU.BEC/],sched:'22:12',R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['qcity','villages','matapedia','nbcoast','moncton','maritimes','halifax'],trains:[14],match:(k,t)=>parseInt(k)===14&&onDate(k,t,'12-24')}};
 let R,SHOW,TOTAL,SCEN,T,cum,poly;
 function applyTrip(id){T=TRIPS[id];R=T.R;SHOW=T.show;TOTAL=T.total;SCEN=T.scen;cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));poly=cum[cum.length-1]}
 const SKY={dawn:['#FFB48A','#FFE7C2','#C9A2E8','#9A86E0','#F4ECFF','#FFD27A',0],day:['#69B7FF','#DDF2FF','#9FB4F0','#6F88E4','#F7FAFF','#FFE98A',0],gold:['#FF8F5E','#FFD6A0','#B78AD8','#7E6BD0','#FFF3E6','#FFF3B0',0],night:['#0D1240','#3A3FA0','#3B3F9A','#2A2E7C','#DDE3FF','#F4F6FF',1]};
@@ -601,7 +603,7 @@ function stopsList(p,t,pend){
     let m;
     if(s.fb)m=isNext?'Next stop':past?'Passed':'Ahead';
     else if(pend&&i===0)m='Departs '+(s.sdH||s.saH);
-    else{const due=s.saH?'due '+s.saH:'';m=(isNext?'Next stop · ':past?'Passed · ':'')+due;if(s.delay!=null)m+=' · <span class="dl '+dlC(s.delay)+'">'+dlT(s.delay)+'</span>'}
+    else{const pr=[];if(isNext)pr.push('Next stop');else if(past)pr.push('Passed');if(s.saH)pr.push('due '+s.saH);if(s.delay!=null)pr.push('<span class="dl '+dlC(s.delay)+'">'+dlT(s.delay)+'</span>');m=pr.join(', ')}
     const tm=s.fb?'':(s.eaH||s.saH||s.sdH);
     rows.push(`<div class="stop ${past?'past':''} ${isNext&&!pend?'next':''}"><div class="d"></div>${last?'':`<div class="c"><i style="height:${seg*100}%"></i>${here?`<b style="top:${seg*100}%"></b>`:''}</div>`}<div class="n">${s.name}</div><div class="m">${m}</div>${tm?`<div class="t">${tm}</div>`:''}</div>`)}
   $('stops').className=showAll?'all':'';$('stops').innerHTML=rows.join('');
@@ -628,11 +630,11 @@ function whereIs(t,p,v){
   if(!nx){K.textContent='Almost there';N.textContent=T.to;D.textContent=Math.max(1,Math.round((1-p)*TOTAL))+' km to go';return}
   const km=Math.max(1,Math.round(Math.max(nx.f*TOTAL-p*TOTAL,hav(t.lat,t.lng,nx.lat,nx.lng)*.98)));
   K.textContent='Next community';N.textContent=nx.n+', '+nx.pv;
-  D.textContent=km+' km away'+(v>20?' · about '+(km/v*60<90?Math.round(km/v*60)+' min':(km/v).toFixed(1)+' h'):'');
+  D.textContent=km+' km away'+(v>20?', about '+(km/v*60<90?Math.round(km/v*60)+' min':(km/v).toFixed(1)+' h'):'');
 }
 function render(){
     if(!loaded){$('live').className='live';$('badge').textContent='Connecting';$('tag').textContent='Finding your train';$('quip').textContent='Finding the train…';return}
-  const t=demo?demoTrain():pick(),dest=T.to,orig=T.from;$('jk').textContent='The journey · '+TOTAL.toLocaleString()+' km';
+  const t=demo?demoTrain():pick(),dest=T.to,orig=T.from;$('jk').textContent='The journey: '+TOTAL.toLocaleString()+' km';
   $('jt').textContent=orig+' to '+dest;
   $('live').className='live '+(demo?'demo':(t?'on':''));$('badge').textContent=demo?'Demo':(t?'Live':'Not running');
   if(!t){const nd=pending(),d=bt(nd);
@@ -642,17 +644,17 @@ function render(){
     const z=zone(R[0][2]);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
     try{mapUpdate(R[0][1],R[0][2],'Waiting to depart',false)}catch(e){console.warn('map',e)}updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
   const f0=project(t.lat,t.lng),p=f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
-  $('tag').textContent=(demo?'Demo · ':'')+T.short;try{whereIs(t,p,v)}catch(e){console.warn('where',e)}
+  $('tag').textContent=(demo?'Demo: ':'')+T.short;try{whereIs(t,p,v)}catch(e){console.warn('where',e)}
   $('spd').textContent=v;$('quip').textContent=quip(v);gauge(v);scene(t.lng,v);
   const st=stopsList(p,t,false);
   {let bi=T.biomes[SCEN.indexOf(regionAt(f0))];if(T.id===2&&p>0.975)bi='toronto';let ns=null,nd2=1e9;st.stops.forEach(s=>{const d=Math.abs(s.frac-p)*TOTAL;if(d<nd2){nd2=d;ns=s}});const near=ns&&v<8&&nd2<25&&(ns.fb||ns.arr==null||Math.abs(ns.arr-st.now)<25*60000);Scn.set({v,biome:bi,station:near?ns.name:null})}
   $('dist').textContent=km.toLocaleString()+' km';$('my').textContent=Math.max(0,TOTAL-km).toLocaleString()+' km';$('togo').textContent='until '+dest;
   const ns2=st.stops[st.ni],left=Math.max(0,Math.round((ns2.frac-p)*TOTAL)),eta=ns2.fb?null:(ns2.arr!=null?(ns2.arr-st.now)/60000:null);
-  $('next').textContent=ns2.name;$('eta').textContent=eta!=null?(eta>1?'in '+dur(eta):'Arriving now')+' · '+(ns2.eaH||ns2.saH)+' local':(left?left.toLocaleString()+' km away':'Arriving');
+  $('next').textContent=ns2.name;$('eta').textContent=eta!=null?(eta>1?'in '+dur(eta):'Arriving now')+', '+(ns2.eaH||ns2.saH)+' local':(left?left.toLocaleString()+' km away':'Arriving');
   $('delay').textContent=demo?'Demo data':ns2.delay==null?'Tracking':dlT(ns2.delay);
   $('age').textContent=t.pollMin!=null?'Updated '+t.pollMin+' min ago':'';
   const z=zone(t.lng);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
-  scenery(f0);try{mapUpdate(t.lat,t.lng,T.short+' · '+v+' km/h',!demo)}catch(e){console.warn('map',e)}updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
+  scenery(f0);try{mapUpdate(t.lat,t.lng,T.short+', '+v+' km/h',!demo)}catch(e){console.warn('map',e)}updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
   $('foot').textContent=(demo?'Demo mode: simulated train because the live feed could not be reached. ':'')+'Data from the VIA Rail train status feed (unofficial), Open-Meteo weather and Esri maps. The dashed route is approximate. Speeds and times are approximate.'}
 
 const WXN={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Heavy showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm',99:'Thunderstorm'};
@@ -680,7 +682,7 @@ function paintWx(){
   $('wxV').textContent=c.visibility!=null?(c.visibility>=20000?'20+ km':(c.visibility/1000).toFixed(c.visibility<5000?1:0)+' km'):'—';
   const t24=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
   const nxt=now<sr?'Sunrise in '+dur(sr-now):now<ss?'Sunset in '+dur(ss-now):'Sunrise in '+dur(1440-now+sr2);
-  $('wxSun').textContent=nxt+' · Sunrise '+t24(sr)+' · Sunset '+t24(ss)+' (local)';
+  $('wxSun').textContent=nxt+', sunrise '+t24(sr)+', sunset '+t24(ss)+' (local)';
   let a;
   if(SNOWY.includes(code))a=ph==='night'?'Snow is falling through the dark, lit only by passing towns and the train\'s own windows.':'Snow is falling, so the view is soft and white, with distant ridgelines fading out.';
   else if(FOGGY.includes(code))a='Fog is hanging low, so expect little beyond the nearest trees and the tracks.';
