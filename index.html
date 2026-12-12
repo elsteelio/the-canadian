@@ -62,6 +62,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:4px
 .num{font:800 clamp(84px,27vw,112px)/.82 var(--display);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
 .unit{font:700 14px var(--ui);color:var(--mut);letter-spacing:.06em}
 .quip{font:600 13px/1.3 var(--ui);padding:9px 12px;border-radius:14px;background:var(--bg);color:var(--ink);max-width:48%;text-align:center}
+.where{display:flex;gap:12px;align-items:center;margin-top:14px;padding:11px 13px;border-radius:16px;background:var(--bg)}.where .pin{flex:none;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}.where .pin svg{width:16px;height:16px}.where small{display:block;font:700 10px var(--ui);letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}.where b{display:block;font:800 17px/1.15 var(--display);margin-top:2px;overflow-wrap:anywhere}.where i{font-style:normal;font:600 12.5px var(--ui);color:var(--mut)}
 .seggauge{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:22px}
 .seggauge i{height:14px;border-radius:5px;background:var(--line);transition:background .5s}
 .seggauge i.a{background:var(--blue)}.seggauge i.h{background:var(--coral)}
@@ -140,6 +141,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
     <div class="read">
       <div class="eyebrow">Current speed</div>
       <div class="speedrow" style="margin-top:10px"><div class="speed"><div class="num" id="spd">0</div><div class="unit">km/h</div></div><div class="quip" id="quip">Waiting for the train</div></div>
+      <div class="where"><div class="pin"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></div><div><small id="whK">Where they are</small><b id="whN">—</b><i id="whD"></i></div></div>
       <div class="seggauge" id="gauge"></div>
       <div class="gl"><span class="a0">0</span><span class="a1">110 limit</span><span class="a2">140 ETS</span></div>
     </div>
@@ -607,6 +609,24 @@ function spark(){const w=300,h=64,n=hist.length;if(n<2){$('spark').innerHTML='<t
   $('spark').innerHTML=`<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B5BFF" stop-opacity=".3"/><stop offset="1" stop-color="#3B5BFF" stop-opacity="0"/></linearGradient></defs><polygon points="0,${h} ${l} ${w},${h}" fill="url(#sg)"/><polyline points="${l}" fill="none" stroke="#3B5BFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`}
 function regionAt(f){let c=SCEN[0];for(const s of SCEN)if(f>=s[0])c=s;return c}
 function scenery(f){const c=regionAt(f);$('scen').innerHTML=`<div class="eyebrow">Now passing</div><h2>${c[1]}</h2><p>${c[2]}</p>`}
+const COMM={
+2:[['Vancouver','BC',49.273,-123.098],['New Westminster','BC',49.205,-122.911],['Langley','BC',49.10,-122.66],['Abbotsford','BC',49.05,-122.30],['Mission','BC',49.13,-122.31],['Agassiz','BC',49.24,-121.76],['Hope','BC',49.38,-121.44],['Yale','BC',49.56,-121.43],['Boston Bar','BC',49.86,-121.44],['Lytton','BC',50.23,-121.58],['Spences Bridge','BC',50.42,-121.33],['Ashcroft','BC',50.72,-121.28],['Kamloops','BC',50.70,-120.36],['Barriere','BC',51.18,-120.12],['Clearwater','BC',51.65,-120.04],['Blue River','BC',52.10,-119.29],['Valemount','BC',52.83,-119.26],['Jasper','AB',52.88,-118.08],['Hinton','AB',53.40,-117.58],['Edson','AB',53.58,-116.43],['Edmonton','AB',53.57,-113.45],['Viking','AB',53.10,-111.78],['Wainwright','AB',52.83,-110.86],['Biggar','SK',52.06,-107.99],['Saskatoon','SK',52.12,-106.65],['Watrous','SK',51.67,-105.47],['Wynyard','SK',51.78,-104.17],['Melville','SK',50.93,-102.80],['Rivers','MB',50.03,-100.24],['Portage la Prairie','MB',49.97,-98.29],['Winnipeg','MB',49.89,-97.14],['Redditt','ON',49.02,-94.55],['Sioux Lookout','ON',50.10,-91.92],['Savant Lake','ON',50.33,-90.68],['Armstrong','ON',50.30,-89.03],['Nakina','ON',50.17,-86.70],['Longlac','ON',49.78,-86.54],['Hornepayne','ON',49.21,-84.78],['Foleyet','ON',48.24,-82.43],['Capreol','ON',46.71,-80.93],['Parry Sound','ON',45.35,-80.04],['Washago','ON',44.76,-79.33],['Toronto','ON',43.645,-79.38]],
+3:[['Toronto','ON',43.645,-79.381],['Guildwood','ON',43.74,-79.19],['Oshawa','ON',43.88,-78.86],['Cobourg','ON',43.96,-78.17],['Belleville','ON',44.17,-77.39],['Kingston','ON',44.24,-76.51],['Brockville','ON',44.59,-75.68],['Cornwall','ON',45.02,-74.73],['Montréal','QC',45.50,-73.57],['Saint-Hyacinthe','QC',45.62,-72.96],['Drummondville','QC',45.88,-72.48],['Charny','QC',46.72,-71.27],['Québec City','QC',46.82,-71.21]],
+4:[['Sainte-Foy','QC',46.78,-71.29],['Charny','QC',46.72,-71.27],['Montmagny','QC',46.98,-70.55],['La Pocatière','QC',47.37,-70.04],['Saint-Pascal','QC',47.53,-69.80],['Rivière-du-Loup','QC',47.83,-69.54],['Mont-Joli','QC',48.59,-68.19],['Sayabec','QC',48.57,-67.68],['Amqui','QC',48.46,-67.43],['Causapscal','QC',48.35,-67.23],['Matapédia','QC',48.00,-66.97],['Campbellton','NB',48.00,-66.67],['Jacquet River','NB',47.91,-66.00],['Petit-Rocher','NB',47.78,-65.71],['Bathurst','NB',47.62,-65.65],['Miramichi','NB',47.03,-65.50],['Rogersville','NB',46.73,-65.43],['Moncton','NB',46.09,-64.78],['Sackville','NB',45.90,-64.37],['Amherst','NS',45.82,-64.20],['Truro','NS',45.36,-63.28],['Stewiacke','NS',45.14,-63.35],['Halifax','NS',44.64,-63.57]]};
+const COMMF={};
+function whereIs(t,p,v){
+  const L=COMM[T.id]||[];
+  if(!COMMF[T.id])COMMF[T.id]=L.map(c=>({n:c[0],pv:c[1],lat:c[2],lng:c[3],f:project(c[2],c[3])}));
+  const C=COMMF[T.id],K=$('whK'),N=$('whN'),D=$('whD');
+  if(!t){K.textContent='Waiting at';N.textContent=T.from;D.textContent='Not yet departed';return}
+  let near=null,nd=1e9;C.forEach(c=>{const d=hav(t.lat,t.lng,c.lat,c.lng);if(d<nd){nd=d;near=c}});
+  if(near&&nd<9){K.textContent=v<3?'Stopped at':'Passing through';N.textContent=near.n+', '+near.pv;D.textContent=nd<1.5?'Right here':Math.round(nd)+' km from the centre of town';return}
+  const nx=C.filter(c=>c.f*TOTAL-p*TOTAL>1).sort((a,b)=>a.f-b.f)[0];
+  if(!nx){K.textContent='Almost there';N.textContent=T.to;D.textContent=Math.max(1,Math.round((1-p)*TOTAL))+' km to go';return}
+  const km=Math.max(1,Math.round(Math.max(nx.f*TOTAL-p*TOTAL,hav(t.lat,t.lng,nx.lat,nx.lng)*.98)));
+  K.textContent='Next community';N.textContent=nx.n+', '+nx.pv;
+  D.textContent=km+' km away'+(v>20?' · about '+(km/v*60<90?Math.round(km/v*60)+' min':(km/v).toFixed(1)+' h'):'');
+}
 function render(){
     if(!loaded){$('live').className='live';$('badge').textContent='Connecting';$('tag').textContent='Finding your train';$('quip').textContent='Finding the train…';return}
   const t=demo?demoTrain():pick(),dest=T.to,orig=T.from;$('jk').textContent='The journey · '+TOTAL.toLocaleString()+' km';
@@ -614,12 +634,12 @@ function render(){
   $('live').className='live '+(demo?'demo':(t?'on':''));$('badge').textContent=demo?'Demo':(t?'Live':'Not running');
   if(!t){const nd=pending(),d=bt(nd);
     $('tag').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon'):(T.sched?'Departs '+T.sched:'Not yet departed');
-    $('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);Scn.set({v:0,biome:T.biomes[0],station:(d&&d.station)||T.from});stopsList(0,nd,true);
+    try{whereIs(null,0,0)}catch(e){}$('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);Scn.set({v:0,biome:T.biomes[0],station:(d&&d.station)||T.from});stopsList(0,nd,true);
     $('dist').textContent='0 km';$('my').textContent=TOTAL.toLocaleString()+' km';$('togo').textContent='until '+dest;$('next').textContent=orig;$('eta').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon')+' local time':(T.sched?'Departs '+T.sched+' local time':'');$('delay').textContent='—';$('age').textContent='';
     const z=zone(R[0][2]);$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';$('kl').textContent=fmt('Asia/Kuala_Lumpur');
     try{mapUpdate(R[0][1],R[0][2],'Waiting to depart',false)}catch(e){console.warn('map',e)}updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
   const f0=project(t.lat,t.lng),p=f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
-  $('tag').textContent=(demo?'Demo · ':'')+T.short;
+  $('tag').textContent=(demo?'Demo · ':'')+T.short;try{whereIs(t,p,v)}catch(e){console.warn('where',e)}
   $('spd').textContent=v;$('quip').textContent=quip(v);gauge(v);scene(t.lng,v);
   const st=stopsList(p,t,false);
   {let bi=T.biomes[SCEN.indexOf(regionAt(f0))];if(T.id===2&&p>0.975)bi='toronto';let ns=null,nd2=1e9;st.stops.forEach(s=>{const d=Math.abs(s.frac-p)*TOTAL;if(d<nd2){nd2=d;ns=s}});const near=ns&&v<8&&nd2<25&&(ns.fb||ns.arr==null||Math.abs(ns.arr-st.now)<25*60000);Scn.set({v,biome:bi,station:near?ns.name:null})}
