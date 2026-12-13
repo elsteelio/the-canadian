@@ -640,7 +640,16 @@ function nextIdx(st,p,now){
 const dlT=d=>d==null?'':Math.abs(d)<=1?'On time':d>0?d+' min late':Math.abs(d)+' min early',dlC=d=>d==null?'':Math.abs(d)<=1?'ok':d>0?'late':'early';
 let showAll=false,stopsArgs=[0,null,false];
 function commF(){if(!COMMF[T.id])COMMF[T.id]=(COMM[T.id]||[]).map(c=>({n:c[0],pv:c[1],lat:c[2],lng:c[3],f:project(c[2],c[3])}));return COMMF[T.id]}
-function provOf(s){try{const C=commF(),n=normN(s.name);let h=C.find(c=>normN(c.n)===n)||C.find(c=>{const m=normN(c.n);return m.startsWith(n)||n.startsWith(m)});if(h)return h.pv;if(s.frac==null||!C.length)return '';let b=null,bd=1;C.forEach(c=>{const d=Math.abs(c.f-s.frac);if(d<bd){bd=d;b=c}});return b&&bd<.012?b.pv:''}catch(e){return ''}}
+const PV={BC:'Vancouver,New Westminster,Langley,Abbotsford,Mission,Agassiz,Hope,Yale,Boston Bar,Lytton,Spences Bridge,Ashcroft,Savona,Kamloops,Chu Chua,Barriere,Clearwater,Blue River,Valemount,McBride,Tete Jaune,Red Pass,Dunster',
+AB:'Jasper,Hinton,Edson,Evansburg,Entwistle,Edmonton,Viking,Wainwright,Camrose,Bashaw,Wetaskiwin,Calgary',
+SK:'Unity,Biggar,Saskatoon,Watrous,Wynyard,Wadena,Kamsack,Melville,Canora,Humboldt,Regina',
+MB:'Winnipeg,Portage la Prairie,Rivers,Minnedosa,Dauphin,Elma,Brereton Lake,Whiteshell,Hadashville,Ste. Rita,Brandon,Gladstone',
+ON:'Redditt,Minaki,Sioux Lookout,Savant Lake,Allanwater,Armstrong,Longlac,Nakina,Hornepayne,Foleyet,Cartier,Capreol,Sudbury,Washago,Parry Sound,Toronto,Guildwood,Oshawa,Cobourg,Belleville,Kingston,Brockville,Cornwall,Ignace,Dryden,Malachi,Sioux Lookout Jct,Hudson,Pickle Lake,Georgetown,Brampton,Port Hope,Napanee,Gananoque,Prescott,Alexandria,Ottawa',
+QC:'Montreal,Montréal,Saint-Lambert,Saint-Hyacinthe,Drummondville,Charny,Sainte-Foy,Québec,Quebec,Gare du Palais,Montmagny,Rivière-du-Loup,Riviere-du-Loup,Rimouski,Mont-Joli,Amqui,Causapscal,Matapedia,Matapédia,Sayabec,Sainte-Flavie,Saint-Pascal,L\'Islet,Saint-Charles,Dorval,Laval',
+NB:'Campbellton,Charlo,Jacquet River,Petit-Rocher,Bathurst,Miramichi,Rogersville,Moncton,Sackville,Dorchester,Memramcook,Rexton,Sussex,Saint John',
+NS:'Amherst,Springhill Junction,Springhill,Truro,Stewiacke,Halifax,Oxford Junction,Londonderry,Windsor Junction'};
+const PVM=(()=>{const m={};for(const k in PV)PV[k].split(',').forEach(n=>m[normN(n)]=k);return m})();
+function provOf(s){try{const C=commF(),n=normN(s.name);if(PVM[n])return PVM[n];let h=C.find(c=>normN(c.n)===n)||C.find(c=>{const m=normN(c.n);return m.startsWith(n)||n.startsWith(m)});if(h)return h.pv;if(s.frac==null||!C.length)return '';let b=null,bd=1;C.forEach(c=>{const d=Math.abs(c.f-s.frac);if(d<bd){bd=d;b=c}});const pr=C.filter(c=>c.f<=s.frac).pop(),nx=C.find(c=>c.f>s.frac);if(pr&&nx&&pr.pv===nx.pv)return pr.pv;return b&&bd<.05?b.pv:''}catch(e){return ''}}
 function stopsList(p,t,pend){
   stopsArgs=[p,t,pend];const stops=buildStops(t),now=Date.now(),ni=pend?0:nextIdx(stops,p,now);
   const from=showAll?0:Math.max(0,ni-1),to=showAll?stops.length:Math.min(stops.length,ni+6);
