@@ -33,7 +33,7 @@ body{margin:0;overflow-x:hidden;width:100%;color:var(--ink);font:400 15px/1.5 va
 .eyebrow{font:700 11px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 header{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0}
 .mark{font:800 24px/1 var(--display);letter-spacing:-.04em}.mark em{font-style:normal;color:var(--blue)}.ayt{margin:2px 4px 10px;font:700 15px/1.3 var(--display);color:var(--ink,#101433);letter-spacing:-.01em;min-height:20px}.ayt b{color:var(--blue)}
-.tclk{margin:-4px 4px 12px;font:500 13.5px/1.4 var(--ui);color:var(--mut);min-height:19px}.tclk b{font:800 15px/1 var(--display);color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}.alerts{margin:-2px 0 12px}.alBtn{display:inline-flex;align-items:center;gap:8px;font:700 13px/1 var(--ui);color:var(--blue);background:#fff;border:0;border-radius:99px;padding:10px 14px;cursor:pointer;box-shadow:0 2px 10px rgba(59,91,255,.12)}.alBtn.on{background:var(--blue);color:#fff}.alMsg{font:500 13px/1.45 var(--ui);color:var(--mut);margin:8px 4px 0}.alMsg a{color:var(--blue);font-weight:700;margin-right:14px;cursor:pointer;text-decoration:none}.alMsg:empty{display:none}
+.tag.clk{left:auto;right:14px;letter-spacing:.04em;font-variant-numeric:tabular-nums}.tag.clk:empty{display:none}.alFoot{text-align:center;font:500 12.5px/1.5 var(--ui);color:var(--mut);margin:14px 0 4px}.alFoot a{color:var(--blue);font-weight:700;margin-left:12px;cursor:pointer}.alerts{margin:-2px 0 12px}.alBtn{display:inline-flex;align-items:center;gap:8px;font:700 13px/1 var(--ui);color:var(--blue);background:#fff;border:0;border-radius:99px;padding:10px 14px;cursor:pointer;box-shadow:0 2px 10px rgba(59,91,255,.12)}.alBtn.on{background:var(--blue);color:#fff}.alMsg{font:500 13px/1.45 var(--ui);color:var(--mut);margin:8px 4px 0}.alMsg a{color:var(--blue);font-weight:700;margin-right:14px;cursor:pointer;text-decoration:none}.alMsg:empty{display:none}
 .live{display:flex;align-items:center;gap:8px;font:700 11px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;padding:9px 13px;border-radius:99px;background:#fff;color:var(--mut)}
 .live i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
 .live.on{color:#0B8F5A}.live.on i{background:#16C47F;animation:pulse 1.8s infinite}
@@ -139,7 +139,6 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
 <div class="wrap">
   <header><div class="mark">Are we <em>there yet?</em></div><div class="live" id="live"><i></i><span id="badge">Connecting</span></div></header>
   <div class="ayt" id="ayt"></div>
-  <div class="tclk" id="tclk"></div>
   <div class="alerts" id="alerts"><button class="alBtn" id="alBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="alTxt">Get alerts at major stops</span></button><div class="alMsg" id="alMsg"></div></div>
 
   <div class="seg"><button id="b2" class="on"><small>Dec 11</small>To Toronto</button><button id="b3"><small>Dec 18</small>To Québec</button><button id="b4"><small>Dec 24</small>To Halifax</button></div>
@@ -151,7 +150,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
       <div class="clouds" id="clouds"></div>
       <div class="rain" id="rain"></div>
       <div class="snow" id="snow"></div>
-      <div class="tag" id="tag">Connecting</div>
+      <div class="tag" id="tag">Connecting</div><div class="tag clk" id="sclk"></div>
     </div>
     <div class="read">
       <div class="eyebrow">Current speed</div>
@@ -194,6 +193,7 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
   <section class="card sc"><div class="eyebrow">Speed over time</div><svg id="spark" viewBox="0 0 300 64"></svg></section>
 
   <footer id="foot"><div style="margin-top:6px;opacity:.7">Are We There Yet? Vancouver to Halifax by rail</div></footer>
+  <div class="alFoot" id="alFoot"></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
@@ -261,10 +261,7 @@ function pointAt(f){const d=f*poly;for(let i=1;i<R.length;i++)if(d<=cum[i]){cons
 function zone(lng){return lng>-67?'America/Halifax':lng<-120?'America/Vancouver':lng<-110?'America/Edmonton':lng<-101.5?'America/Regina':lng<-90?'America/Winnipeg':'America/Toronto'}
 let TZNOW=null;
 function trainZone(t,p,lng){try{if(t&&t.times&&t.times.length){const st=buildStops(t).filter(x=>x.tz&&x.frac!=null);let z=null;for(const x of st){if(x.frac<=p+.002)z=x.tz}if(!z&&st.length)z=st[0].tz;if(z)return z}}catch(e){}return zone(lng)}
-function clockTick(){const el=$('tclk');if(!el||!TZNOW)return;try{const now=new Date(),z=TZNOW,t=new Intl.DateTimeFormat('en-CA',{timeZone:z,hour:'numeric',minute:'2-digit',hour12:true}).format(now).replace(/\./g,'').replace(/\s?([ap])m/i,(m,x)=>' '+x.toUpperCase()+'M');
-  const nm=(ZN[z]||(new Intl.DateTimeFormat('en-US',{timeZone:z,timeZoneName:'long'}).formatToParts(now).find(x=>x.type==='timeZoneName')||{value:''}).value.replace(/ (Standard|Daylight) Time/,'')),
-  d=(tzOff(now.getTime(),z)-(-now.getTimezoneOffset()*60000))/3600000,ad=Math.abs(d),dn=ad%1?ad.toFixed(1):String(ad);
-  el.innerHTML='Time on the train <b>'+t+'</b> '+nm.replace(', no daylight time','')+(Math.abs(d)<.01?', same as you':', '+dn+' h '+(d<0?'behind':'ahead of')+' you')}catch(e){}}
+function clockTick(){const el=$('sclk');if(!el||!TZNOW)return;try{const z=TZNOW,t=new Intl.DateTimeFormat('en-CA',{timeZone:z,hour:'numeric',minute:'2-digit',hour12:true}).format(new Date()).replace(/\./g,'').replace(/\s?([ap])m/i,(m,x)=>' '+x.toUpperCase()+'M'),ab={'Pacific':'PT','Mountain':'MT','Central':'CT','Eastern':'ET','Atlantic':'AT'},nm=(ZN[z]||'').replace(', no daylight time','');el.textContent=t+' '+(ab[nm]||nm)}catch(e){}}
 setInterval(clockTick,1000);
 const ZN={'America/Vancouver':'Pacific','America/Edmonton':'Mountain','America/Regina':'Central, no daylight time','America/Winnipeg':'Central','America/Toronto':'Eastern','America/Halifax':'Atlantic'};
 function fmt(z){try{return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:z})}catch(e){return '—'}}
@@ -815,9 +812,11 @@ const post=(u,sub)=>fetch(u,{method:'POST',body:JSON.stringify({endpoint:sub.end
 async function cur(){if(!ok)return null;const r=await navigator.serviceWorker.getRegistration('/');return r?await r.pushManager.getSubscription():null}
 function show(state){
   btn.classList.toggle('on',state==='on');
-  if(state==='on'){txt.textContent='Alerts on';msg.innerHTML='You will get a heads-up about 30 minutes before each major stop. <br><a id="alT">Send a test</a><a id="alX">Turn off</a>';
+  const af=$('alFoot');
+  if(state==='on'){$('alerts').style.display='none';af.innerHTML='Alerts are on <a id="alT">Send a test</a><a id="alX">Turn off</a>';
     $('alT').onclick=async()=>{const s=await cur();if(s){await post('/api/push/test',s);$('alT').textContent='Sent, check your lock screen'}};
     $('alX').onclick=async()=>{const s=await cur();if(s){await post('/api/push/unsubscribe',s);await s.unsubscribe()}show('off')};return}
+  $('alerts').style.display='';af.innerHTML='';
   txt.textContent='Get alerts at major stops';
   msg.innerHTML=state==='needhome'?'To get alerts on iPhone, first tap <b>Share</b>, then <b>Add to Home Screen</b>, and open the app from your home screen. Then tap this button again.':state==='denied'?'Notifications are blocked. Turn them on for this app in your phone Settings, then try again.':state==='nosupport'?'Alerts are not supported in this browser.':''}
 async function enable(){
