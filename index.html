@@ -185,7 +185,6 @@ footer{font:400 11px/1.6 var(--ui);color:var(--mut);padding:2px 10px}
     <div class="tile t2"><div class="eyebrow">Still to go</div><div><div class="v" id="my">—</div><p id="togo">to the end of the line</p></div></div>
     <div class="tile t3"><div class="eyebrow">Next stop</div><div><div class="v s" id="next">—</div><p id="eta"></p></div></div>
     <div class="tile t4"><div class="eyebrow">Schedule</div><div><div class="v s" id="delay">—</div><p id="age"></p></div></div>
-    <div class="tile t5"><div class="eyebrow" id="tlh">Time on the train</div><div><div class="v" id="tl2">—</div><p id="tz"></p></div></div>
   </div>
 
   <section class="card sc" id="scen"></section>
@@ -691,7 +690,7 @@ function render(){
     $('tag').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon'):(T.sched?'Departs '+T.sched:'Not yet departed');
     try{whereIs(null,0,0)}catch(e){}$('spd').textContent='0';$('quip').textContent=quip(0,true);gauge(0);scene(R[0][2],0);Scn.set({v:0,biome:T.biomes[0],station:(d&&d.station)||T.from});stopsList(0,nd,true);
     $('dist').textContent='0 km';$('my').textContent=TOTAL.toLocaleString()+' km';$('togo').textContent='until '+dest;$('next').textContent=orig;$('eta').textContent=d?'Departs '+(wallHM((d.departure&&d.departure.scheduled)||d.scheduled)||'soon')+' local time':(T.sched?'Departs '+T.sched+' local time':'');$('delay').textContent='—';$('age').textContent='';
-    const z=zone(R[0][2]);TZNOW=trainZone(d||null,0,R[0][2]);clockTick();$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';
+    const z=zone(R[0][2]);TZNOW=trainZone(d||null,0,R[0][2]);clockTick();
     $('ayt').innerHTML='<b>Not yet.</b> Still waiting to leave.';try{mapUpdate(R[0][1],R[0][2],'Waiting to depart',false)}catch(e){console.warn('map',e)}updateWx(R[0][1],R[0][2],SCEN[0]);$('foot').textContent='Data from the VIA Rail train status feed, which is unofficial. Weather from Open-Meteo.';return}
   const f0=project(t.lat,t.lng),p=f0,km=Math.round(p*TOTAL),v=Math.round(t.speed||0);
   $('tag').textContent=(demo?'Demo: ':'')+T.short;try{whereIs(t,p,v);if(t.est)$('whD').textContent+=' (estimated, GPS signal lost)'}catch(e){console.warn('where',e)}
@@ -703,7 +702,7 @@ function render(){
   $('next').textContent=ns2.name;$('eta').textContent=eta!=null?(eta>1?'in '+dur(eta):'Arriving now')+', '+(ns2.eaH||ns2.saH)+' local':(left?left.toLocaleString()+' km away':'Arriving');
   $('delay').textContent=demo?'Demo data':ns2.delay==null?'Tracking':dlT(ns2.delay);
   $('age').textContent=t.pollMin!=null?'Updated '+t.pollMin+' min ago':'';
-  const z=zone(t.lng);TZNOW=trainZone(t,p,t.lng);clockTick();$('tl2').textContent=fmt(z);$('tz').textContent=ZN[z]+' time';
+  const z=zone(t.lng);TZNOW=trainZone(t,p,t.lng);clockTick();
   scenery(f0);try{mapUpdate(t.lat,t.lng,T.short+', '+v+' km/h',!demo)}catch(e){console.warn('map',e)}updateWx(t.lat,t.lng,regionAt(f0));hist.push(v);if(hist.length>90)hist.shift();spark();
   $('foot').textContent=(demo?'Demo mode: simulated train because the live feed could not be reached. ':'')+'Data from the VIA Rail train status feed (unofficial), Open-Meteo weather and Esri maps. The dashed route is approximate. Speeds and times are approximate.'}
 
