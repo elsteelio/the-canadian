@@ -33,6 +33,7 @@ setInterval(poll, 15000); poll();
 setInterval(() => { try { fs.writeFileSync(TRAILS, JSON.stringify(trails)); } catch (e) {} }, 60000);
 http.createServer(async (req, res) => {
   if (await notify.handle(req, res)) return;
+  if (req.url.split('?')[0] === '/api/status') { try { const b = await getFeed(); res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=20', 'Access-Control-Allow-Origin': '*' }); return res.end(JSON.stringify(notify.status(JSON.parse(b), Date.now()))); } catch (e) { res.writeHead(502, { 'Content-Type': 'application/json' }); return res.end('{}'); } }
   if (req.url.split('?')[0] === '/sw.js') { return fs.readFile(path.join(__dirname, 'sw.js'), (e, d) => { res.writeHead(e ? 404 : 200, { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }); res.end(d); }); }
   if (req.url.startsWith('/api/data')) {
     try {

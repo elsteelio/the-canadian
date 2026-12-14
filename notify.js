@@ -55,13 +55,44 @@ const dur = m => { m = Math.max(0, Math.round(m)); return m >= 60 ? Math.floor(m
 const lateTxt = d => d == null ? '' : Math.abs(d) <= 2 ? 'On time.' : d > 0 ? 'Running ' + dur(d) + ' late.' : 'Running ' + dur(-d) + ' early.';
 
 function stopsOf(trip, t) {
-  return (t.times || []).map(e => {
+  const all = (t.times || []).map(e => {
     const tz = e.tz || 'America/Toronto', a = e.arrival || {};
     const saS = a.scheduled || e.scheduled, eaS = a.estimated || (typeof e.estimated === 'string' ? e.estimated : null);
     const sa = wallMs(saS, tz), ea = wallMs(eaS, tz), arr = ea != null ? ea : sa;
     const delay = (ea != null && sa != null) ? Math.round((ea - sa) / 60000) : (e.diffMin != null && !isNaN(+e.diffMin) ? +e.diffMin : null);
-    return { name: e.station || e.code || '', arr, hm: hm(eaS || saS), delay };
-  }).filter(s => s.name && s.arr != null);
+    return { name: e.station || e.code || '', arr, sa, ea, hm: hm(eaS || saS), delay, tz };
+  });
+  // a stop with no estimate inherits the latest known delay (a late train must not look as if it passed it)
+  let ld = null;
+  for (const x of all) {
+    if (x.ea != null && x.delay != null) ld = x.delay;
+    else if (ld != null && x.ea == null && x.sa != null) { x.arr = x.sa + ld * 60000; x.delay = ld; try { x.hm = new Intl.DateTimeFormat('en-GB', { timeZone: x.tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(x.arr); } catch (e) {} }
+  }
+  return all.filter(s => s.name && s.arr != null);
+}
+// compact summary for the phone widget
+function status(feed, now) {
+  const out = [];
+  for (const trip of TRIPS) {
+    let best = null;
+    for (const k of Object.keys(feed)) {
+      const t = feed[k]; if (!t || !trip.match(k, t)) continue;
+      const rank = (t.departed && !t.arrived) ? 3 : (!t.departed ? 2 : 1);
+      if (!best || rank > best.rank) best = { rank, t, k };
+    }
+    if (!best) { out.push({ id: trip.id, name: trip.name, state: 'none' }); continue; }
+    const t = best.t, st = stopsOf(trip, t), maj = st.filter(s => isMajor(trip, s.name));
+    const first = st[0], lastS = st[st.length - 1];
+    const state = best.rank === 1 ? 'done' : best.rank === 2 ? 'waiting' : 'running';
+    const nx = (maj.find(s => s.arr > now - 30000) || null);
+    const nxAny = (st.find(s => s.arr > now - 30000) || null);
+    const t0 = first && first.arr != null ? first.arr : null, t1 = lastS ? lastS.arr : null;
+    const pct = state === 'done' ? 100 : (state === 'waiting' || t0 == null || t1 == null) ? 0 : Math.max(0, Math.min(100, Math.round((now - t0) / (t1 - t0) * 100)));
+    out.push({ id: trip.id, name: trip.name, state, from: first && first.name, to: lastS && lastS.name, speed: typeof t.speed === 'number' ? Math.round(t.speed) : null, delay: nxAny ? nxAny.delay : (lastS ? lastS.delay : null), pct,
+      next: nx ? { name: nx.name, arr: nx.arr, hm: nx.hm, tz: nx.tz } : null, nextAny: nxAny ? { name: nxAny.name, arr: nxAny.arr, hm: nxAny.hm, tz: nxAny.tz } : null, finalHm: lastS ? lastS.hm : '', finalTz: lastS ? lastS.tz : '' });
+  }
+  const active = out.find(o => o.state === 'running') || out.find(o => o.state === 'waiting') || out[out.length - 1];
+  return { now, active: active ? active.id : null, trips: out };
 }
 let booted = false;
 function evaluate(feed, now) {
@@ -114,4 +145,4 @@ async function handle(req, res) {
   if (u === '/api/push/test') { if (!subs[id]) return json(404, {}); await push(id, { title: 'Alerts are on', body: "You'll get a heads-up about 30 minutes before each major stop." }); return json(200, { ok: true }); }
   return json(404, {});
 }
-module.exports = { handle, tick, PUBKEY, count: () => Object.keys(subs).length, _evaluate: evaluate, _state: () => state };
+module.exports = { handle, tick, status, PUBKEY, count: () => Object.keys(subs).length, _evaluate: evaluate, _state: () => state };
