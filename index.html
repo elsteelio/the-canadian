@@ -627,6 +627,8 @@ function buildStops(t){
     const sa=wallMs(saS,tz),ea=wallMs(eaS,tz),sd=wallMs(sdS,tz),ed=wallMs(edS,tz),arr=ea!=null?ea:sa,dep=ed!=null?ed:(sd!=null?sd:arr);
     let delay=(ea!=null&&sa!=null)?Math.round((ea-sa)/60000):(e.diffMin!=null&&!isNaN(+e.diffMin)?+e.diffMin:null);
     return{name:e.station||e.code||'Stop',code:e.code,tz,plat:e.platform,sa,ea,arr,dep,saH:wallHM(saS||sdS),eaH:wallHM(eaS),sdH:wallHM(sdS),delay,frac:null}});
+  // stops with no estimate yet inherit the latest known delay (otherwise a late train would skip them)
+  {let ld=null;for(const x of st){if(x.ea!=null&&x.delay!=null)ld=x.delay;else if(ld!=null&&x.ea==null&&x.sa!=null){x.ea=x.sa+ld*60000;x.arr=x.ea;x.delay=ld;x.dep=x.sd!=null?x.sd+ld*60000:x.arr;try{x.eaH=new Intl.DateTimeFormat('en-GB',{timeZone:x.tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(x.ea)}catch(e){}}}}
   // anchor known cities to the route, interpolate the rest by scheduled time
   const anc=[];st.forEach((s,i)=>{const j=R.findIndex(r=>sameName(s.name,r[0]));if(j>=0)anc.push([i,frac(R[j][0])])});
   if(!anc.length||anc[0][0]!==0)anc.unshift([0,0]);if(anc[anc.length-1][0]!==st.length-1)anc.push([st.length-1,1]);
