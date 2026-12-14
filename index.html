@@ -294,7 +294,8 @@ function bidx(a){if(!T.board)return 0;for(const re of T.board){const i=a.findInd
 function bt(nd){const a=nd&&nd.times;if(!a||!a.length)return null;return a[bidx(a)]}
 function pending(){if(!feed)return null;for(const k of Object.keys(feed))if(feed[k]&&T.match(k,feed[k])&&!feed[k].arrived)return feed[k];return null}
 function demoTrain(){const e=(Date.now()-t0)/1000;let f=Math.min(1,0.28+e*0.00008);const [la,lo]=pointAt(f);return{lat:la,lng:lo,speed:Math.round(78+22*Math.sin(e/9)),times:[]}}
-function quip(v,wait){return wait?'Waiting to depart':v<5?'Stopped at a station':v<45?'Easing through town':v<85?'Cruising steadily':v<110?'Rolling at pace':'Faster than a highway'}
+let NEARTOWN='';
+function quip(v,wait){return wait?'Waiting to depart':v<5?'Stopped at a station':v<45?(NEARTOWN?'Easing through '+NEARTOWN:'Taking it slow'):v<85?'Cruising steadily':v<110?'Rolling at pace':'Faster than a highway'}
 function timeOf(t,name){if(!t||!t.times)return null;const k=name.toLowerCase().split(' ')[0];return t.times.find(x=>x.station&&x.station.toLowerCase().includes(k))||null}
 function hhmm(s){if(!s)return '';s=String(s);const m=s.match(/T(\d\d:\d\d)/);return m?m[1]:s}
 (function(){const cl=$('clouds');for(let i=0;i<7;i++){const c=document.createElement('i');c.style.cssText=`top:${6+i*7+Math.random()*10}px;width:${90+Math.random()*80}px;animation-duration:${60+Math.random()*60}s;animation-delay:${-Math.random()*110}s;opacity:${.7+Math.random()*.3}`;cl.appendChild(c)}const rn=$('rain');for(let i=0;i<38;i++){const d=document.createElement('span');d.style.cssText=`left:${Math.random()*110}%;animation-delay:${-Math.random()*.6}s;animation-duration:${.45+Math.random()*.25}s`;rn.appendChild(d)}})();
@@ -686,9 +687,9 @@ function whereIs(t,p,v){
   const L=COMM[T.id]||[];
   if(!COMMF[T.id])COMMF[T.id]=L.map(c=>({n:c[0],pv:c[1],lat:c[2],lng:c[3],f:project(c[2],c[3])}));
   const C=COMMF[T.id],K=$('whK'),N=$('whN'),D=$('whD');
-  if(!t){K.textContent='Waiting at';N.textContent=T.from;D.textContent='Not yet departed';return}
+  if(!t){NEARTOWN='';K.textContent='Waiting at';N.textContent=T.from;D.textContent='Not yet departed';return}
   let near=null,nd=1e9;C.forEach(c=>{const d=hav(t.lat,t.lng,c.lat,c.lng);if(d<nd){nd=d;near=c}});
-  if(near&&nd<9){K.textContent=v<3?'Stopped at':'Passing through';N.textContent=near.n+', '+near.pv;D.textContent=nd<1.5?'Right here':Math.round(nd)+' km from the centre of town';return}
+  NEARTOWN=(near&&nd<9)?near.n:'';if(near&&nd<9){K.textContent=v<3?'Stopped at':'Passing through';N.textContent=near.n+', '+near.pv;D.textContent=nd<1.5?'Right here':Math.round(nd)+' km from the centre of town';return}
   const nx=C.filter(c=>c.f*TOTAL-p*TOTAL>1).sort((a,b)=>a.f-b.f)[0];
   if(!nx){K.textContent='Almost there';N.textContent=T.to;D.textContent=Math.max(1,Math.round((1-p)*TOTAL))+' km to go';return}
   const km=Math.max(1,Math.round(Math.max(nx.f*TOTAL-p*TOTAL,hav(t.lat,t.lng,nx.lat,nx.lng)*.98)));
