@@ -86,10 +86,11 @@ function status(feed, now) {
     const state = best.rank === 1 ? 'done' : best.rank === 2 ? 'waiting' : 'running';
     const nx = (maj.find(s => s.arr > now - 30000) || null);
     const nxAny = (st.find(s => s.arr > now - 30000) || null);
+    const e0 = (t.times || [])[0] || {}, d0 = e0.departure || {}, dep = wallMs(d0.estimated || d0.scheduled || e0.scheduled, e0.tz || 'America/Toronto');
     const t0 = first && first.arr != null ? first.arr : null, t1 = lastS ? lastS.arr : null;
     const pct = state === 'done' ? 100 : (state === 'waiting' || t0 == null || t1 == null) ? 0 : Math.max(0, Math.min(100, Math.round((now - t0) / (t1 - t0) * 100)));
     out.push({ id: trip.id, name: trip.name, state, from: first && first.name, to: lastS && lastS.name, speed: typeof t.speed === 'number' ? Math.round(t.speed) : null, delay: nxAny ? nxAny.delay : (lastS ? lastS.delay : null), pct,
-      next: nx ? { name: nx.name, arr: nx.arr, hm: nx.hm, tz: nx.tz } : null, nextAny: nxAny ? { name: nxAny.name, arr: nxAny.arr, hm: nxAny.hm, tz: nxAny.tz } : null, finalHm: lastS ? lastS.hm : '', finalTz: lastS ? lastS.tz : '' });
+      next: nx ? { name: nx.name, arr: nx.arr, hm: nx.hm, tz: nx.tz } : null, nextAny: nxAny ? { name: nxAny.name, arr: nxAny.arr, hm: nxAny.hm, tz: nxAny.tz } : null, finalHm: lastS ? lastS.hm : '', finalTz: lastS ? lastS.tz : '', finalArr: lastS ? lastS.arr : null, dep });
   }
   const active = out.find(o => o.state === 'running') || out.find(o => o.state === 'waiting') || out[out.length - 1];
   return { now, active: active ? active.id : null, trips: out };
