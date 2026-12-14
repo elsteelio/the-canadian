@@ -222,7 +222,7 @@ const SCEN_VAN=[
  [0.388,'The Prairies','Flat farmland, grain elevators marking each small town, and a sky that fills the window.'],
  [0.548,'Winnipeg','Manitoba\'s capital where the Red and Assiniboine rivers meet, with The Forks and the Esplanade Riel footbridge.'],
  [0.578,'Manitoba','Forest starts to take over from farmland, with the first of thousands of lakes.'],
- [0.640,'The Canadian Shield','Spruce, granite and lakes for hundreds of kilometres with almost no towns. On clear nights the northern lights are possible.'],
+ [0.590,'The Canadian Shield','Spruce, granite and lakes for hundreds of kilometres with almost no towns. On clear nights the northern lights are possible.'],
  [0.930,'Southern Ontario','Farms and suburbs, then the CN Tower appears on the skyline.']];const R_QC=[['Toronto',43.645,-79.381],['Oshawa',43.88,-78.86],['Belleville',44.17,-77.39],['Kingston',44.24,-76.51],['Brockville',44.59,-75.68],['Cornwall',45.02,-74.73],['Montréal',45.50,-73.57],['Saint-Hyacinthe',45.62,-72.96],['Drummondville',45.88,-72.48],['Charny',46.72,-71.27],['Québec City',46.82,-71.21]];
 const SHOW_QC=['Toronto','Kingston','Montréal','Saint-Hyacinthe','Drummondville','Québec City'];
 const SCEN_QC=[
@@ -754,7 +754,7 @@ function paintWx(){
   else if(ph==='gold')a=cloud<60?'Low golden light is raking across the landscape, the best time for photos.':'Soft, low light with the sun hidden behind cloud.';
   else if(ph==='dawn')a='First light is arriving, so shapes and colours are slowly coming out of the dark.';
   else a=cloud<35?'Bright and clear, so views run all the way to the horizon.':cloud<75?'Sun is breaking through patchy cloud, with shifting light across the landscape.':'A flat grey sky, but the landscape colours still show.';
-  let b=ph==='night'?'Out there in the dark: '+reg[1]+' country. ':'Out there: '+reg[1]+'. '+reg[2]+' ';
+  let b=ph==='night'?'Out there in the dark: '+reg[1]+(/^The /.test(reg[1])?'':' country')+'. ':'Out there: '+reg[1]+'. '+reg[2]+' ';
   if(ph==='night'&&cloud<35&&['The Canadian Shield','Manitoba','The Prairies','The Canadian Rockies'].includes(reg[1]))b+='Clear nights this far north can bring the northern lights, so look to the north.';
   $('wxView').textContent=a+' '+b;
   {const wet=WET.includes(code),snowy=SNOWY.includes(code),fog=FOGGY.includes(code),cf=Math.max(0,Math.min(1,cloud/100));
