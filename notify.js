@@ -91,7 +91,7 @@ function status(feed, now) {
     const t0 = first && first.arr != null ? first.arr : null, t1 = lastS ? lastS.arr : null;
     const pct = state === 'done' ? 100 : (state === 'waiting' || t0 == null || t1 == null) ? 0 : Math.max(0, Math.min(100, Math.round((now - t0) / (t1 - t0) * 100)));
     out.push({ id: trip.id, name: trip.name, state, from: trip.fromL, to: trip.toL, speed: typeof t.speed === 'number' ? Math.round(t.speed) : null, delay: nxAny ? nxAny.delay : (lastS ? lastS.delay : null), pct,
-      next: nx ? { name: nx.name, arr: nx.arr, hm: nx.hm, tz: nx.tz } : null, nextAny: nxAny ? { name: nxAny.name, arr: nxAny.arr, hm: nxAny.hm, tz: nxAny.tz } : null, finalHm: lastS ? lastS.hm : '', finalTz: lastS ? lastS.tz : '', finalArr: lastS ? lastS.arr : null, dep });
+      next: nx ? { name: nx.name, arr: nx.arr, hm: nx.hm, tz: nx.tz } : null, nextAny: nxAny ? { name: nxAny.name, arr: nxAny.arr, hm: nxAny.hm, tz: nxAny.tz } : null, finalHm: lastS ? lastS.hm : '', finalTz: lastS ? lastS.tz : '', finalArr: lastS ? lastS.arr : null, dep, up: maj.filter(x => x.arr > now - 30000).slice(0, 6).map(x => ({ name: x.name, arr: x.arr, delay: x.delay })) });
   }
   const active = out.find(o => o.state === 'running') || out.find(o => o.state === 'waiting') || out[out.length - 1];
   return { now, active: active ? active.id : null, trips: out };
