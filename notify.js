@@ -42,9 +42,9 @@ const broadcast = msg => Promise.all(Object.keys(subs).map(id => push(id, msg)))
 // ---- trips (mirrors the page) ----
 const onDate = (k, t, md) => { const ins = String(t && t.instance || ''), m = String(k).match(/\((\d\d-\d\d)\)/); if (ins) return ins.slice(5, 10) === md; if (m) return m[1] === md; return true; };
 const TRIPS = [
-  { id: 2, name: 'The Canadian', match: (k, t) => parseInt(k) === 2 && onDate(k, t, '12-11'), show: ['Vancouver', 'Kamloops', 'Jasper', 'Edmonton', 'Saskatoon', 'Winnipeg', 'Sioux Lookout', 'Hornepayne', 'Capreol', 'Toronto'] },
-  { id: 3, name: 'Toronto to Québec', match: (k, t) => { const n = parseInt(k); return (n === 664 || n === 28) && onDate(k, t, '12-18'); }, show: ['Toronto', 'Kingston', 'Montréal', 'Saint-Hyacinthe', 'Drummondville', 'Québec City'] },
-  { id: 4, name: 'The Ocean', match: (k, t) => parseInt(k) === 14 && onDate(k, t, '12-24'), show: ['Sainte-Foy', 'Rivière-du-Loup', 'Mont-Joli', 'Campbellton', 'Bathurst', 'Moncton', 'Truro', 'Halifax'] },
+  { id: 2, name: 'The Canadian', fromL: 'Vancouver', toL: 'Toronto', match: (k, t) => parseInt(k) === 2 && onDate(k, t, '12-11'), show: ['Vancouver', 'Kamloops', 'Jasper', 'Edmonton', 'Saskatoon', 'Winnipeg', 'Sioux Lookout', 'Hornepayne', 'Capreol', 'Toronto'] },
+  { id: 3, name: 'Toronto to Québec', fromL: 'Toronto', toL: 'Québec City', match: (k, t) => { const n = parseInt(k); return (n === 664 || n === 28) && onDate(k, t, '12-18'); }, show: ['Toronto', 'Kingston', 'Montréal', 'Saint-Hyacinthe', 'Drummondville', 'Québec City'] },
+  { id: 4, name: 'The Ocean', fromL: 'Sainte-Foy', toL: 'Halifax', match: (k, t) => parseInt(k) === 14 && onDate(k, t, '12-24'), show: ['Sainte-Foy', 'Rivière-du-Loup', 'Mont-Joli', 'Campbellton', 'Bathurst', 'Moncton', 'Truro', 'Halifax'] },
 ];
 const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 const isMajor = (trip, name) => { const n = norm(name); return trip.show.some(s => { const m = norm(s); return n === m || n.startsWith(m) || m.startsWith(n); }); };
@@ -82,14 +82,15 @@ function status(feed, now) {
     }
     if (!best) { out.push({ id: trip.id, name: trip.name, state: 'none' }); continue; }
     const t = best.t, st = stopsOf(trip, t), maj = st.filter(s => isMajor(trip, s.name));
-    const first = st[0], lastS = st[st.length - 1];
+    const nm = x => { const n = norm(x), q = norm(trip.toL); return n === q || n.startsWith(q.slice(0, 6)); };
+    const first = st[0], lastS = st.slice().reverse().find(x => nm(x.name)) || st[st.length - 1];
     const state = best.rank === 1 ? 'done' : best.rank === 2 ? 'waiting' : 'running';
     const nx = (maj.find(s => s.arr > now - 30000) || null);
     const nxAny = (st.find(s => s.arr > now - 30000) || null);
     const e0 = (t.times || [])[0] || {}, d0 = e0.departure || {}, dep = wallMs(d0.estimated || d0.scheduled || e0.scheduled, e0.tz || 'America/Toronto');
     const t0 = first && first.arr != null ? first.arr : null, t1 = lastS ? lastS.arr : null;
     const pct = state === 'done' ? 100 : (state === 'waiting' || t0 == null || t1 == null) ? 0 : Math.max(0, Math.min(100, Math.round((now - t0) / (t1 - t0) * 100)));
-    out.push({ id: trip.id, name: trip.name, state, from: first && first.name, to: lastS && lastS.name, speed: typeof t.speed === 'number' ? Math.round(t.speed) : null, delay: nxAny ? nxAny.delay : (lastS ? lastS.delay : null), pct,
+    out.push({ id: trip.id, name: trip.name, state, from: trip.fromL, to: trip.toL, speed: typeof t.speed === 'number' ? Math.round(t.speed) : null, delay: nxAny ? nxAny.delay : (lastS ? lastS.delay : null), pct,
       next: nx ? { name: nx.name, arr: nx.arr, hm: nx.hm, tz: nx.tz } : null, nextAny: nxAny ? { name: nxAny.name, arr: nxAny.arr, hm: nxAny.hm, tz: nxAny.tz } : null, finalHm: lastS ? lastS.hm : '', finalTz: lastS ? lastS.tz : '', finalArr: lastS ? lastS.arr : null, dep });
   }
   const active = out.find(o => o.state === 'running') || out.find(o => o.state === 'waiting') || out[out.length - 1];
