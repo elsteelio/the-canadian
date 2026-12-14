@@ -80,7 +80,7 @@ function status(feed, now) {
       const rank = (t.departed && !t.arrived) ? 3 : (!t.departed ? 2 : 1);
       if (!best || rank > best.rank) best = { rank, t, k };
     }
-    if (!best) { out.push({ id: trip.id, name: trip.name, state: 'none' }); continue; }
+    if (!best) { out.push({ id: trip.id, name: trip.name, state: 'none', from: trip.fromL, to: trip.toL }); continue; }
     const t = best.t, st = stopsOf(trip, t), maj = st.filter(s => isMajor(trip, s.name));
     const nm = x => { const n = norm(x), q = norm(trip.toL); return n === q || n.startsWith(q.slice(0, 6)); };
     const first = st[0], lastS = st.slice().reverse().find(x => nm(x.name)) || st[st.length - 1];
