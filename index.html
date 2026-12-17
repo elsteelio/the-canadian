@@ -268,9 +268,13 @@ setInterval(clockTick,1000);
 const ZN={'America/Vancouver':'Pacific','America/Edmonton':'Mountain','America/Regina':'Central, no daylight time','America/Winnipeg':'Central','America/Toronto':'Eastern','America/Halifax':'Atlantic'};
 function fmt(z){try{return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:z})}catch(e){return '—'}}
 function hourIn(z){try{return +new Date().toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:z})%24}catch(e){return 12}}
-let loaded=false;
+let loaded=false,userTab=false;
+const TEND={2:1216,3:1218,4:9999};   // month*100+day after which a trip counts as over, if the feed no longer lists it
+function dateDone(id){const d=new Date(),k=(d.getMonth()+1)*100+d.getDate();return k>=1200&&k>TEND[id]}
+function tripDone(id){const m=[];if(feed)for(const k of Object.keys(feed)){const t=feed[k];if(t&&TRIPS[id].match(k,t))m.push(t)}return m.length?m.every(t=>t.arrived):dateDone(id)}
+function autoTab(){if(userTab)return;let n=sel;while(n<4&&tripDone(n))n++;if(n!==sel)setTab(n)}
 async function load(){
-  for(const p of PROXIES){try{const r=await fetch(p(FEED),{cache:'no-store'});if(!r.ok)continue;feed=await r.json();demo=false;loaded=true;return}catch(e){}}
+  for(const p of PROXIES){try{const r=await fetch(p(FEED),{cache:'no-store'});if(!r.ok)continue;feed=await r.json();demo=false;loaded=true;autoTab();return}catch(e){}}
   feed=null;demo=true;loaded=true}
 function startMs(t){const a=t&&t.times&&t.times[0];if(!a)return null;const d=a.departure||{};return wallMs(String(d.estimated||d.actual||d.scheduled||a.estimated||a.scheduled||''),a.tz)}
 function notLeft(t){const m=startMs(t);return m!=null&&m>Date.now()+60000}   // a run whose first departure is still ahead has not left, whatever its flags say
@@ -815,7 +819,7 @@ function mapUpdate(lat,lng,label,live){
   if(first)map.setView(ll,7);else if(follow)map.panTo(ll,{animate:true})}
 async function tick(){await load();render()}
 function setTab(n){sel=n;applyTrip(n);$('b2').classList.toggle('on',n===2);$('b3').classList.toggle('on',n===3);$('b4').classList.toggle('on',n===4);if(map)drawRoute();trail=[];trailKey=null;follow=true;lastLL=null;if(map){trailLine.setLatLngs([]);chips()}hist=[];render()}
-$('b2').onclick=()=>setTab(2);$('b3').onclick=()=>setTab(3);$('b4').onclick=()=>setTab(4);
+$('b2').onclick=()=>{userTab=true;setTab(2)};$('b3').onclick=()=>{userTab=true;setTab(3)};$('b4').onclick=()=>{userTab=true;setTab(4)};
 $('bStops').onclick=()=>{showAll=!showAll;stopsList(...stopsArgs)};
 
 (function(){try{
@@ -846,7 +850,7 @@ async function enable(){
 btn.onclick=()=>{enable().catch(e=>{msg.textContent='Could not turn on alerts: '+(e&&e.message||e)})};
 (async()=>{if(!ok)return;if(Notification.permission==='granted'){try{await navigator.serviceWorker.register('/sw.js');const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();if(s){const key=(await (await fetch('/api/push/key')).json()).key;if(!sameKey(s,key)){await s.unsubscribe();s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)})}await post('/api/push/subscribe',s);show('on')}}catch(e){}}})();
 }catch(e){console.warn('alerts',e)}})();
-setTab(2);tick();setInterval(tick,20000);setInterval(()=>{if(demo)render()},3000);
+{let n=2;while(n<4&&dateDone(n))n++;setTab(n)}tick();setInterval(tick,20000);setInterval(()=>{if(demo)render()},3000);
 </script>
 </body>
 </html>

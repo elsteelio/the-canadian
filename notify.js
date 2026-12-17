@@ -107,7 +107,8 @@ function status(feed, now) {
     out.push({ id: trip.id, name: trip.name, state, from: trip.fromL, to: trip.toL, togo, dpct, zone, speed: typeof t.speed === 'number' ? Math.round(t.speed) : null, delay: nxAny ? nxAny.delay : (lastS ? lastS.delay : null), pct,
       next: nx ? { name: nx.name, arr: nx.arr, hm: nx.hm, tz: nx.tz, prov: pv(nx) } : null, nextAny: nxAny ? { name: nxAny.name, arr: nxAny.arr, hm: nxAny.hm, tz: nxAny.tz, prov: pv(nxAny) } : null, finalHm: lastS ? lastS.hm : '', finalTz: lastS ? lastS.tz : '', finalArr: lastS ? lastS.arr : null, dep, up: maj.filter(x => x.arr > now - 30000).slice(0, 6).map(x => ({ name: x.name, arr: x.arr, delay: x.delay })) });
   }
-  const active = out.find(o => o.state === 'running') || out.find(o => o.state === 'waiting') || out[out.length - 1];
+  const TEND = { 2: 1216, 3: 1218, 4: 9999 }, dn = new Date(now), dk = (dn.getMonth() + 1) * 100 + dn.getDate(), past = id => dk >= 1200 && dk > TEND[id];
+  const active = out.find(o => o.state === 'running') || out.find(o => o.state === 'waiting') || out.find(o => o.state === 'none' && !past(o.id)) || out[out.length - 1];
   return { now, active: active ? active.id : null, trips: out };
 }
 let booted = false;
