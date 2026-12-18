@@ -296,7 +296,7 @@ function estPos(t){const st=buildStops(t);if(!st||!st.length||st[0].fb)return nu
   return{f:1,speed:0}}
 function bidx(a){if(!T.board)return 0;for(const re of T.board){const i=a.findIndex(e=>re.test(String(e.station||e.code||'').toUpperCase()));if(i>=0)return i}return 0}
 function bt(nd){const a=nd&&nd.times;if(!a||!a.length)return null;return a[bidx(a)]}
-function pending(){if(!feed)return null;for(const k of Object.keys(feed))if(feed[k]&&T.match(k,feed[k])&&!feed[k].arrived)return feed[k];return null}
+function pending(){if(!feed)return null;const c=[];for(const k of Object.keys(feed))if(feed[k]&&T.match(k,feed[k])&&!feed[k].arrived)c.push(feed[k]);c.sort((a,b)=>(startMs(a)??9e15)-(startMs(b)??9e15));return c[0]||null}   // the run that leaves first (Toronto's 664, not the Ottawa 28 that joins the trip later), whatever order VIA lists them in
 function demoTrain(){const e=(Date.now()-t0)/1000;let f=Math.min(1,0.28+e*0.00008);const [la,lo]=pointAt(f);return{lat:la,lng:lo,speed:Math.round(78+22*Math.sin(e/9)),times:[]}}
 let NEARTOWN='';
 function quip(v,wait){return wait?'Waiting to depart':v<5?'Stopped at a station':v<45?(NEARTOWN?'Easing through '+NEARTOWN:'Taking it slow'):v<85?'Cruising steadily':v<110?'Rolling at pace':'Faster than a highway'}

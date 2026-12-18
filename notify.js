@@ -88,7 +88,8 @@ function status(feed, now) {
     for (const k of Object.keys(feed)) {
       const t = feed[k]; if (!t || !trip.match(k, t)) continue;
       const rank = (t.departed && !t.arrived) ? 3 : (!t.departed ? 2 : 1);
-      if (!best || rank > best.rank) best = { rank, t, k };
+      const e = (t.times || [])[0] || {}, d = e.departure || {}, s0 = wallMs(d.estimated || d.scheduled || e.scheduled, e.tz || 'America/Toronto');
+      if (!best || rank > best.rank || (rank === best.rank && s0 != null && (best.s0 == null || s0 < best.s0))) best = { rank, t, k, s0 };
     }
     if (!best) { out.push({ id: trip.id, name: trip.name, state: 'none', from: trip.fromL, to: trip.toL }); continue; }
     const t = best.t, st = stopsOf(trip, t), maj = st.filter(s => isMajor(trip, s.name));
