@@ -43,7 +43,7 @@ const broadcast = msg => Promise.all(Object.keys(subs).map(id => push(id, msg)))
 const onDate = (k, t, md) => { const ins = String(t && t.instance || ''), m = String(k).match(/\((\d\d-\d\d)\)/); if (ins) return ins.slice(5, 10) === md; if (m) return m[1] === md; return true; };
 const TRIPS = [
   { id: 2, name: 'The Canadian', fromL: 'Vancouver', toL: 'Toronto', match: (k, t) => parseInt(k) === 2 && onDate(k, t, '12-11'), show: ['Vancouver', 'Kamloops', 'Jasper', 'Edmonton', 'Saskatoon', 'Winnipeg', 'Sioux Lookout', 'Hornepayne', 'Capreol', 'Toronto'] },
-  { id: 3, name: 'Toronto to Québec', fromL: 'Toronto', toL: 'Québec City', match: (k, t) => { const n = parseInt(k); return (n === 664 || n === 28) && onDate(k, t, '12-18'); }, show: ['Toronto', 'Kingston', 'Montréal', 'Saint-Hyacinthe', 'Drummondville', 'Québec City'] },
+  { id: 3, name: 'Toronto to Québec', fromL: 'Toronto', toL: 'Québec City', match: (k, t) => { const n = parseInt(k); return (n === 62 || n === 26) && onDate(k, t, '12-18'); }, show: ['Toronto', 'Kingston', 'Montréal', 'Saint-Hyacinthe', 'Drummondville', 'Québec City'] },
   { id: 4, name: 'The Ocean', fromL: 'Sainte-Foy', toL: 'Halifax', match: (k, t) => parseInt(k) === 14 && onDate(k, t, '12-24'), show: ['Sainte-Foy', 'Rivière-du-Loup', 'Mont-Joli', 'Campbellton', 'Bathurst', 'Moncton', 'Truro', 'Halifax'] },
 ];
 // ---- distance along the route (same maths as the page) ----

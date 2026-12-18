@@ -247,8 +247,8 @@ const SCEN_OC=[
 function onDate(k,t,md){const ins=String(t&&t.instance||''),m=String(k).match(/\((\d\d-\d\d)\)/);if(ins)return ins.slice(5,10)===md;if(m)return m[1]===md;return true}
 const TRIPS={
  2:{id:2,kind:'canadian',label:'To Toronto',sub:'Train 2, Dec 11',short:'Train 2',from:'Vancouver',to:'Toronto',total:4466,R:R_VAN,show:SHOW_VAN,scen:SCEN_VAN,biomes:['city','farm','coast','plateau','coast','rockies','jasper','rockies','prairie','edmonton','prairie','prairie','saskatoon','prairie','winnipeg','boreal','shield','farm'],match:(k,t)=>parseInt(k)===2&&onDate(k,t,'12-11')},
- 3:{id:3,kind:'corridor',label:'To Québec City',sub:'Dec 18, Trains 664 and 28',short:'Toronto → Québec',from:'Toronto',to:'Québec City',total:792,R:R_QC,show:SHOW_QC,scen:SCEN_QC,biomes:['toronto','farm','kingston','villages','montreal','villages','qcity'],trains:[664,28],
-  match:(k,t)=>{const n=parseInt(k);return (n===664||n===28)&&onDate(k,t,'12-18')}},
+ 3:{id:3,kind:'corridor',label:'To Québec City',sub:'Dec 18, Trains 62 and 26',short:'Toronto → Québec',from:'Toronto',to:'Québec City',total:792,R:R_QC,show:SHOW_QC,scen:SCEN_QC,biomes:['toronto','farm','kingston','villages','montreal','villages','qcity'],trains:[62,26],
+  match:(k,t)=>{const n=parseInt(k);return (n===62||n===26)&&onDate(k,t,'12-18')}},
  4:{id:4,kind:'ocean',label:'To Halifax',sub:'Dec 24, Train 14',short:'The Ocean',from:'Sainte-Foy',to:'Halifax',total:1105,board:[/FOY/,/CHARNY/,/QU.BEC/],sched:'22:12',R:R_OC,show:SHOW_OC,scen:SCEN_OC,biomes:['qcity','villages','matapedia','nbcoast','moncton','maritimes','halifax'],trains:[14],match:(k,t)=>parseInt(k)===14&&onDate(k,t,'12-24')}};
 let R,SHOW,TOTAL,SCEN,T,cum,poly;
 function applyTrip(id){T=TRIPS[id];R=T.R;SHOW=T.show;TOTAL=T.total;SCEN=T.scen;cum=[0];for(let i=1;i<R.length;i++)cum.push(cum[i-1]+hav(R[i-1][1],R[i-1][2],R[i][1],R[i][2]));poly=cum[cum.length-1]}
