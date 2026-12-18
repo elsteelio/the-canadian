@@ -15,7 +15,7 @@ async function getFeed() {
   if (!cache.body || Date.now() - cache.t > 10000) {
     const r = await fetch(FEED, { headers: { 'User-Agent': 'the-canadian-tracker' } });
     if (!r.ok) throw new Error('feed ' + r.status);
-    cache = { t: Date.now(), body: await r.text() };
+    cache = { t: Date.now(), body: notify.fixFeed(await r.text()) };
   }
   return cache.body;
 }

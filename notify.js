@@ -83,6 +83,24 @@ function stopsOf(trip, t) {
   }
   return all.filter(s => s.name && s.arr != null);
 }
+
+// VIA's feed ends train 26 at Ste-Foy, but the trip goes on to Québec City (Gare du Palais), 25 minutes later by the timetable.
+// Add that last stop, and do not call the train arrived before it is there.
+const QC_EXTRA_MIN = 25;
+function addMinIso(s, m) { if (typeof s !== 'string') return s; const o = (s.match(/([+-]\d\d:\d\d|Z)$/) || [''])[0]; const ms = Date.parse(s); if (isNaN(ms)) return s;
+  const off = o === 'Z' || !o ? 0 : (o[0] === '-' ? -1 : 1) * (+o.slice(1, 3) * 60 + +o.slice(4, 6)); const d = new Date(ms + m * 60000 + off * 60000).toISOString().slice(0, 19); return d + (o || 'Z'); }
+function fixFeed(text, now = Date.now()) {
+  let f; try { f = JSON.parse(text); } catch (e) { return text; }
+  const trip = TRIPS.find(x => x.id === 3); let changed = false;
+  for (const k of Object.keys(f)) { const t = f[k]; if (!t || !Array.isArray(t.times) || !t.times.length || !trip.match(k, t)) continue;
+    const last = t.times[t.times.length - 1], nmx = String(last.station || last.code || '').toUpperCase();
+    if (!/FOY|SFOY/.test(nmx) || t.times.some(e => /^QU[ÉE]BEC|QBEC/i.test(String(e.station || e.code || '')))) continue;
+    const a = last.arrival || {}, d = last.departure || {}, tz = last.tz || 'America/Toronto';
+    const sch = addMinIso(d.scheduled || a.scheduled, a.scheduled && !d.scheduled ? QC_EXTRA_MIN + 2 : QC_EXTRA_MIN), est = (d.estimated || a.estimated) ? addMinIso(d.estimated || a.estimated, d.estimated ? QC_EXTRA_MIN : QC_EXTRA_MIN + 2) : null;
+    t.times.push({ station: 'Québec City', code: 'QBEC', tz, arrival: { scheduled: sch, estimated: est }, departure: { scheduled: null, estimated: null }, diffMin: last.diffMin });
+    const fin = wallMs(est || sch, tz); if (t.arrived && fin != null && now < fin - 60000) { t.arrived = false; t.departed = true; }
+    changed = true; }
+  return changed ? JSON.stringify(f) : text; }
 // compact summary for the phone widget
 function status(feed, now) {
   const out = [];
@@ -166,4 +184,4 @@ async function handle(req, res) {
   if (u === '/api/push/test') { if (!subs[id]) return json(404, {}); await push(id, { title: 'Alerts are on', body: "You'll get a heads-up about 30 minutes before each major stop." }); return json(200, { ok: true }); }
   return json(404, {});
 }
-module.exports = { handle, tick, status, PUBKEY, count: () => Object.keys(subs).length, _evaluate: evaluate, _state: () => state };
+module.exports = { handle, tick, status, PUBKEY, count: () => Object.keys(subs).length, _evaluate: evaluate, _state: () => state, fixFeed };
