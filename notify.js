@@ -64,8 +64,11 @@ const hm = s => { const m = typeof s === 'string' && s.match(/T(\d\d:\d\d)/); re
 const dur = m => { m = Math.max(0, Math.round(m)); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m + ' min'; };
 const lateTxt = d => d == null ? '' : Math.abs(d) <= 2 ? 'On time.' : d > 0 ? 'Running ' + dur(d) + ' late.' : 'Running ' + dur(-d) + ' early.';
 
+// where a run boards for this trip: Toronto for 62, Montréal for 26 (which starts in Ottawa)
+const BOARD = { 3: [/TORONTO|TRTO/, /MONTR|MTRL/] };
+function boardIdx(trip, times) { const b = BOARD[trip.id]; if (!b || !times) return 0; for (const re of b) { const i = times.findIndex(e => re.test(String(e.station || e.code || '').toUpperCase())); if (i >= 0) return i; } return 0; }
 function stopsOf(trip, t) {
-  const all = (t.times || []).map(e => {
+  const all = (t.times || []).slice(boardIdx(trip, t.times)).map(e => {
     const tz = e.tz || 'America/Toronto', a = e.arrival || {};
     const saS = a.scheduled || e.scheduled, eaS = a.estimated || (typeof e.estimated === 'string' ? e.estimated : null);
     const sa = wallMs(saS, tz), ea = wallMs(eaS, tz), arr = ea != null ? ea : sa;
@@ -88,7 +91,7 @@ function status(feed, now) {
     for (const k of Object.keys(feed)) {
       const t = feed[k]; if (!t || !trip.match(k, t)) continue;
       const rank = (t.departed && !t.arrived) ? 3 : (!t.departed ? 2 : 1);
-      const e = (t.times || [])[0] || {}, d = e.departure || {}, s0 = wallMs(d.estimated || d.scheduled || e.scheduled, e.tz || 'America/Toronto');
+      const tm = t.times || [], e = tm[boardIdx(trip, tm)] || {}, d = e.departure || {}, s0 = wallMs(d.estimated || d.scheduled || e.scheduled, e.tz || 'America/Toronto');
       if (!best || rank > best.rank || (rank === best.rank && s0 != null && (best.s0 == null || s0 < best.s0))) best = { rank, t, k, s0 };
     }
     if (!best) { out.push({ id: trip.id, name: trip.name, state: 'none', from: trip.fromL, to: trip.toL }); continue; }
@@ -98,7 +101,7 @@ function status(feed, now) {
     const state = best.rank === 1 ? 'done' : best.rank === 2 ? 'waiting' : 'running';
     const nx = (maj.find(s => s.arr > now - 30000) || null);
     const nxAny = (st.find(s => s.arr > now - 30000) || null);
-    const e0 = (t.times || [])[0] || {}, d0 = e0.departure || {}, dep = wallMs(d0.estimated || d0.scheduled || e0.scheduled, e0.tz || 'America/Toronto');
+    const e0 = (t.times || [])[boardIdx(trip, t.times)] || {}, d0 = e0.departure || {}, dep = wallMs(d0.estimated || d0.scheduled || e0.scheduled, e0.tz || 'America/Toronto');
     const t0 = first && first.arr != null ? first.arr : null, t1 = lastS ? lastS.arr : null;
     const pct = state === 'done' ? 100 : (state === 'waiting' || t0 == null || t1 == null) ? 0 : Math.max(0, Math.min(100, Math.round((now - t0) / (t1 - t0) * 100)));
     const rf = state === 'running' ? routeFrac(trip.id, t.lat, t.lng) : null, tot = RT[trip.id].tot;
